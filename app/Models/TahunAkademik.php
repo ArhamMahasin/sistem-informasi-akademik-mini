@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class TahunAkademik extends Model
 {
@@ -46,5 +48,70 @@ class TahunAkademik extends Model
     public function krs(): HasMany
     {
         return $this->hasMany(Krs::class, 'tahun_akademik_id');
+    }
+
+    /**
+     * Hanya tahun akademik yang sedang aktif.
+     * Contoh: TahunAkademik::aktif()->first()
+     */
+    public function scopeAktif(Builder $query): Builder
+    {
+        return $query->where('status_aktif', true);
+    }
+
+    /**
+     * Mengambil tahun akademik yang sedang aktif (atau null).
+     */
+    public static function semesterAktif(): ?self
+    {
+        return static::aktif()->first();
+    }
+
+    /**
+     * Label lengkap, contoh: "2026/2027 Ganjil".
+     */
+    public function getLabelAttribute(): string
+    {
+        return $this->tahun_akademik.' '.$this->semester;
+    }
+
+    /**
+     * Apakah mahasiswa boleh mengisi/mengubah KRS saat ini.
+     * Dipakai modul KRS (Anggota 6).
+     */
+    public function krsSedangDibuka(): bool
+    {
+        return $this->status_aktif
+            && $this->krs_dibuka
+            && $this->dalamRentang($this->tanggal_mulai_krs, $this->tanggal_selesai_krs);
+    }
+
+    /**
+     * Apakah dosen boleh menginput/mengubah nilai saat ini.
+     * Dipakai modul Dosen (Anggota 5).
+     */
+    public function nilaiSedangDibuka(): bool
+    {
+        return $this->status_aktif
+            && $this->nilai_dibuka
+            && $this->dalamRentang($this->tanggal_mulai_nilai, $this->tanggal_selesai_nilai);
+    }
+
+    /**
+     * Tanggal kosong berarti tidak dibatasi.
+     */
+    private function dalamRentang(?Carbon $mulai, ?Carbon $selesai): bool
+    {
+        $sekarang = now();
+
+        if ($mulai && $sekarang->lt($mulai)) {
+            return false;
+        }
+
+        if ($selesai && $sekarang->gt($selesai)) {
+            return false;
+        }
+
+        return true;
     }
 }

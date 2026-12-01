@@ -88,3 +88,6 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
     });
+
+// Admin — Pengaturan Akademik (Anggota 4)
+require __DIR__.'/admin-pengaturan.php';

@@ -88,3 +88,6 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
     });
+
+// Admin — Data Akademik
+require __DIR__.'/admin-akademik.php';

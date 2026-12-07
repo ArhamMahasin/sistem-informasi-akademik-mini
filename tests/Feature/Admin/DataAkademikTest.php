@@ -3,8 +3,11 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Angkatan;
+use App\Models\KelasKuliah;
+use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\ProgramStudi;
+use App\Models\TahunAkademik;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -273,5 +276,97 @@ class DataAkademikTest extends TestCase
             ->assertOk()
             ->assertSee('Mata Kuliah Lima')
             ->assertDontSee('Mata Kuliah Satu');
+    }
+
+    // ---------- Penghapusan data yang masih dipakai ----------
+
+    public function test_angkatan_yang_dipakai_mahasiswa_tidak_dapat_dihapus(): void
+    {
+        $prodi = $this->buatProdi();
+        $angkatan = Angkatan::create(['tahun' => 2024]);
+
+        Mahasiswa::create([
+            'user_id' => $this->buatUser('mahasiswa')->id,
+            'nim' => '2400001',
+            'nama' => 'Mahasiswa Uji',
+            'program_studi_id' => $prodi->id,
+            'angkatan_id' => $angkatan->id,
+            'kelas_asal' => 'A',
+            'semester_berjalan' => 1,
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.akademik.angkatan.destroy', $angkatan))
+            ->assertSessionHas('danger');
+
+        $this->assertDatabaseHas('angkatan', ['id' => $angkatan->id]);
+    }
+
+    public function test_mata_kuliah_yang_dipakai_kelas_kuliah_tidak_dapat_dihapus(): void
+    {
+        $prodi = $this->buatProdi();
+        $mk = $this->buatMataKuliah($prodi);
+
+        $tahunAkademik = TahunAkademik::create([
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-09-01',
+            'tanggal_selesai' => '2027-01-31',
+        ]);
+
+        KelasKuliah::create([
+            'mata_kuliah_id' => $mk->id,
+            'tahun_akademik_id' => $tahunAkademik->id,
+            'nama_kelas' => 'A',
+            'kapasitas' => 35,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.akademik.mata-kuliah.destroy', $mk))
+            ->assertSessionHas('danger');
+
+        $this->assertDatabaseHas('mata_kuliah', ['id' => $mk->id]);
+    }
+
+    // ---------- Pencarian dan filter ----------
+
+    public function test_pencarian_program_studi(): void
+    {
+        $this->buatProdi(['kode_prodi' => 'IF', 'nama_prodi' => 'Teknik Informatika']);
+        $this->buatProdi(['kode_prodi' => 'SI', 'nama_prodi' => 'Sistem Informasi']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.akademik.program-studi.index', ['cari' => 'Sistem']))
+            ->assertOk()
+            ->assertSee('Sistem Informasi')
+            ->assertDontSee('Teknik Informatika');
+    }
+
+    public function test_pencarian_angkatan(): void
+    {
+        Angkatan::create(['tahun' => 2023]);
+        Angkatan::create(['tahun' => 2024]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.akademik.angkatan.index', ['cari' => '2024']))
+            ->assertOk()
+            ->assertSee('2024')
+            ->assertDontSee('2023');
+    }
+
+    public function test_filter_mata_kuliah_berdasarkan_program_studi(): void
+    {
+        $if = $this->buatProdi(['kode_prodi' => 'IF', 'nama_prodi' => 'Teknik Informatika']);
+        $si = $this->buatProdi(['kode_prodi' => 'SI', 'nama_prodi' => 'Sistem Informasi']);
+
+        $this->buatMataKuliah($if, ['kode_mk' => 'IF101', 'nama_mk' => 'Mata Kuliah Informatika']);
+        $this->buatMataKuliah($si, ['kode_mk' => 'SI101', 'nama_mk' => 'Mata Kuliah Sistem']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.akademik.mata-kuliah.index', ['program_studi_id' => $si->id]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Sistem')
+            ->assertDontSee('Mata Kuliah Informatika');
     }
 }

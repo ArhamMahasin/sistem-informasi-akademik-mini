@@ -9,6 +9,8 @@
 */
 
 use App\Http\Controllers\Admin\AngkatanController;
+use App\Http\Controllers\Admin\JadwalKuliahController;
+use App\Http\Controllers\Admin\KelasKuliahController;
 use App\Http\Controllers\Admin\MataKuliahController;
 use App\Http\Controllers\Admin\ProgramStudiController;
 use Illuminate\Support\Facades\Route;
@@ -33,5 +35,13 @@ Route::middleware(['auth', 'role:admin'])
                 Route::resource('mata-kuliah', MataKuliahController::class)
                     ->except('show')
                     ->parameters(['mata-kuliah' => 'mataKuliah']);
+
+                Route::resource('kelas-kuliah', KelasKuliahController::class)
+                    ->except('show')
+                    ->parameters(['kelas-kuliah' => 'kelasKuliah']);
+
+                Route::resource('jadwal-kuliah', JadwalKuliahController::class)
+                    ->except('show')
+                    ->parameters(['jadwal-kuliah' => 'jadwalKuliah']);
             });
     });

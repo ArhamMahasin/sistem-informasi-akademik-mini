@@ -11,28 +11,26 @@
 
     <x-page-header
         title="Kenaikan Semester"
-        description="Naikkan semester berjalan mahasiswa berstatus Aktif secara massal, satu tingkat per proses."
+        description="Naikkan semester seluruh mahasiswa berstatus Aktif satu tingkat. Hanya dapat dijalankan satu kali untuk setiap tahun akademik."
     />
 
     @include('admin.pengaturan-akademik.partials.nav')
     @include('admin.pengaturan-akademik.partials.flash')
 
-    {{-- Filter angkatan --}}
-    <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-5">
-            <select name="angkatan_id" class="form-select" onchange="this.form.submit()">
-                <option value="">Semua angkatan</option>
-                @foreach ($angkatan as $a)
-                    <option value="{{ $a->id }}" @selected((string) $angkatanId === (string) $a->id)>Angkatan {{ $a->tahun }}</option>
-                @endforeach
-            </select>
-        </div>
-        <noscript><div class="col-auto"><button class="btn btn-outline-primary">Terapkan</button></div></noscript>
-    </form>
-
     <div class="row g-4">
         <div class="col-lg-7">
             <h6 class="fw-semibold mb-3">Sebaran semester mahasiswa aktif</h6>
+
+            <form method="GET" class="mb-3">
+                <select name="angkatan_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">Semua angkatan</option>
+                    @foreach ($angkatan as $a)
+                        <option value="{{ $a->id }}" @selected((string) $angkatanId === (string) $a->id)>Angkatan {{ $a->tahun }}</option>
+                    @endforeach
+                </select>
+                <div class="form-text">Filter angkatan hanya mengubah tampilan tabel. Proses kenaikan selalu berlaku untuk semua angkatan.</div>
+                <noscript><button class="btn btn-outline-primary mt-2">Terapkan</button></noscript>
+            </form>
 
             @if ($rekap->isEmpty())
                 <div class="card border-0 shadow-sm">
@@ -69,35 +67,50 @@
         </div>
 
         <div class="col-lg-5">
-            <form action="{{ route('admin.pengaturan.kenaikan-semester.store') }}" method="POST" class="card border-0 shadow-sm"
-                  onsubmit="return confirm('Naikkan semester {{ $totalAktif }} mahasiswa aktif? Proses ini tidak dapat dibatalkan otomatis.')">
-                @csrf
-                <input type="hidden" name="angkatan_id" value="{{ $angkatanId }}">
-
+            <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
-                    <h6 class="fw-semibold">Proses Kenaikan Semester</h6>
-                    <p class="text-secondary small mb-3">
-                        Akan memproses <strong>{{ $totalAktif }}</strong> mahasiswa aktif
-                        {{ $angkatanId ? 'pada angkatan terpilih' : 'dari semua angkatan' }}.
-                        Mahasiswa berstatus Cuti, Lulus, atau Nonaktif tidak ikut dinaikkan.
-                    </p>
+                    <h6 class="fw-semibold mb-3">Proses Kenaikan Semester</h6>
 
-                    <x-alert type="warning" :dismissible="false" class="small">
-                        Jalankan sekali saja setiap pergantian semester. Menjalankan dua kali akan menaikkan semester dua tingkat.
-                    </x-alert>
+                    @if (! $aktif)
+                        <x-alert type="warning" :dismissible="false">
+                            Belum ada semester aktif. Tentukan semester aktif terlebih dahulu.
+                        </x-alert>
+                    @elseif ($riwayat)
+                        <x-alert type="info" :dismissible="false">
+                            Kenaikan semester untuk <strong>{{ $aktif->label }}</strong> sudah dijalankan pada {{ $waktuJalan->format('d/m/Y H:i') }}: {{ $riwayat->jumlah_naik }} mahasiswa naik, {{ $riwayat->jumlah_dilewati }} dilewati. Proses ini tidak dapat diulang untuk tahun akademik yang sama.
+                        </x-alert>
+                    @else
+                        <p class="text-secondary small mb-3">
+                            Semester aktif: <strong>{{ $aktif->label }}</strong>.
+                            Akan menaikkan <strong>{{ $jumlahLayak }}</strong> mahasiswa aktif dari semua angkatan.
+                            @if ($jumlahDilewati > 0)
+                                {{ $jumlahDilewati }} mahasiswa dilewati karena sudah semester {{ $semesterMaksimal }}.
+                            @endif
+                            Mahasiswa berstatus Cuti, Lulus, atau Nonaktif tidak ikut dinaikkan.
+                        </p>
 
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="konfirmasi" value="1" id="konfirmasi">
-                        <label class="form-check-label small" for="konfirmasi">
-                            Saya sudah memastikan semester sebelumnya selesai dan proses ini belum dijalankan.
-                        </label>
-                    </div>
+                        <x-alert type="warning" :dismissible="false" class="small">
+                            Setelah dijalankan, proses ini terkunci untuk {{ $aktif->label }} dan tidak dapat diulang.
+                        </x-alert>
 
-                    <button type="submit" class="btn btn-primary w-100" @disabled($totalAktif === 0)>
-                        Naikkan Semester
-                    </button>
+                        <form action="{{ route('admin.pengaturan.kenaikan-semester.store') }}" method="POST"
+                              onsubmit="return confirm('Naikkan semester {{ $jumlahLayak }} mahasiswa aktif untuk {{ $aktif->label }}? Proses ini hanya dapat dijalankan satu kali.')">
+                            @csrf
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="konfirmasi" value="1" id="konfirmasi">
+                                <label class="form-check-label small" for="konfirmasi">
+                                    Saya sudah memastikan semester sebelumnya selesai dan siap menaikkan semester.
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100" @disabled($jumlahLayak === 0)>
+                                Naikkan Semester
+                            </button>
+                        </form>
+                    @endif
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 @endsection

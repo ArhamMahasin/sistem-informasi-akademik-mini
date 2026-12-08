@@ -3,14 +3,20 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Angkatan;
+use App\Models\DetailKrs;
+use App\Models\KelasKuliah;
 use App\Models\Krs;
 use App\Models\Mahasiswa;
+use App\Models\MataKuliah;
+use App\Models\Nilai;
 use App\Models\ProgramStudi;
 use App\Models\RiwayatStatusMahasiswa;
 use App\Models\TahunAkademik;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -23,6 +29,8 @@ class PengaturanAkademikTest extends TestCase
 
     private User $admin;
 
+    private int $urutMk = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -32,10 +40,12 @@ class PengaturanAkademikTest extends TestCase
         $this->admin = $this->buatUser('admin');
     }
 
+    // ---------- Pembantu ----------
+
     private function buatUser(string $role): User
     {
         return User::factory()->create([
-            'username' => $role.'_'.uniqid(),
+            'username' => $role . '_' . uniqid(),
             'role' => $role,
         ]);
     }
@@ -56,9 +66,14 @@ class PengaturanAkademikTest extends TestCase
         return now()->modify($ubah)->format('Y-m-d\TH:i');
     }
 
-    private function buatMahasiswa(int $semester, string $status = 'Aktif', ?Angkatan $angkatan = null): Mahasiswa
+    private function buatProdi(string $kode = 'IF', string $nama = 'Teknik Informatika'): ProgramStudi
     {
-        $prodi = ProgramStudi::firstOrCreate(['kode_prodi' => 'IF'], ['nama_prodi' => 'Teknik Informatika']);
+        return ProgramStudi::firstOrCreate(['kode_prodi' => $kode], ['nama_prodi' => $nama]);
+    }
+
+    private function buatMahasiswa(int $semester, string $status = 'Aktif', ?Angkatan $angkatan = null, ?ProgramStudi $prodi = null): Mahasiswa
+    {
+        $prodi ??= $this->buatProdi();
         $angkatan ??= Angkatan::firstOrCreate(['tahun' => 2024]);
 
         return Mahasiswa::create([
@@ -73,6 +88,49 @@ class PengaturanAkademikTest extends TestCase
         ]);
     }
 
+    private function buatKelas(TahunAkademik $tahun, ?ProgramStudi $prodi = null): KelasKuliah
+    {
+        $prodi ??= $this->buatProdi();
+
+        $mk = MataKuliah::create([
+            'kode_mk' => 'MK' . ++$this->urutMk,
+            'nama_mk' => 'Mata Kuliah Uji',
+            'program_studi_id' => $prodi->id,
+            'semester' => 5,
+            'sks' => 3,
+        ]);
+
+        return KelasKuliah::create([
+            'mata_kuliah_id' => $mk->id,
+            'tahun_akademik_id' => $tahun->id,
+            'nama_kelas' => 'A',
+            'kapasitas' => 35,
+        ]);
+    }
+
+    private function buatKrs(Mahasiswa $mhs, TahunAkademik $tahun, string $status = 'disimpan'): Krs
+    {
+        return Krs::create([
+            'mahasiswa_id' => $mhs->id,
+            'tahun_akademik_id' => $tahun->id,
+            'total_sks' => 3,
+            'status' => $status,
+        ]);
+    }
+
+    private function buatNilai(Krs $krs, KelasKuliah $kelas, float $nilaiAkhir, string $huruf): void
+    {
+        $detail = DetailKrs::create(['krs_id' => $krs->id, 'kelas_kuliah_id' => $kelas->id]);
+        $kolomBobot = Schema::hasColumn('nilai', 'bobot_ip') ? 'bobot_ip' : 'bobot';
+
+        Nilai::create([
+            'detail_krs_id' => $detail->id,
+            'nilai_akhir' => $nilaiAkhir,
+            'nilai_huruf' => $huruf,
+            $kolomBobot => 3,
+        ]);
+    }
+
     // ---------- Hak akses ----------
 
     public function test_selain_admin_tidak_bisa_mengakses(): void
@@ -82,6 +140,7 @@ class PengaturanAkademikTest extends TestCase
             ->assertForbidden();
 
         $this->get(route('admin.laporan.index'))->assertForbidden();
+        $this->get(route('admin.pengaturan.kenaikan-semester.index'))->assertForbidden();
     }
 
     public function test_tamu_diarahkan_ke_login(): void
@@ -114,6 +173,7 @@ class PengaturanAkademikTest extends TestCase
 
         $this->get(route('admin.pengaturan.tahun-akademik.index'))->assertOk()->assertSee('Belum Ada Tahun Akademik');
         $this->get(route('admin.pengaturan.periode.index'))->assertOk()->assertSee('Belum Ada Semester Aktif');
+        $this->get(route('admin.pengaturan.kenaikan-semester.index'))->assertOk()->assertSee('Belum ada semester aktif');
         $this->get(route('admin.laporan.index'))->assertOk()->assertSee('Belum Ada Tahun Akademik');
     }
 
@@ -195,6 +255,44 @@ class PengaturanAkademikTest extends TestCase
         $this->assertSame(1, TahunAkademik::aktif()->count());
     }
 
+    public function test_aktivasi_kembali_semester_lama_tidak_membuka_periode_otomatis(): void
+    {
+        $lama = $this->buatTahun(['status_aktif' => true]);
+        $baru = $this->buatTahun(['semester' => 'Genap', 'tanggal_mulai' => '2027-02-01', 'tanggal_selesai' => '2027-06-30']);
+
+        $this->actingAs($this->admin);
+
+        // Buka periode KRS di semester lama
+        $this->put(route('admin.pengaturan.periode.update'), [
+            'jenis' => 'krs', 'dibuka' => '1',
+            'tanggal_mulai' => $this->tanggalInput('-1 day'),
+            'tanggal_selesai' => $this->tanggalInput('+7 days'),
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue($lama->fresh()->krsSedangDibuka());
+
+        // Aktifkan semester lain: periode semester lama tertutup
+        $this->patch(route('admin.pengaturan.tahun-akademik.aktifkan', $baru));
+        $this->assertFalse($lama->fresh()->status_aktif);
+        $this->assertFalse($lama->fresh()->krs_dibuka);
+
+        // Aktifkan kembali semester lama: tetap tertutup
+        $this->patch(route('admin.pengaturan.tahun-akademik.aktifkan', $lama));
+        $this->assertTrue($lama->fresh()->status_aktif);
+        $this->assertFalse($lama->fresh()->krs_dibuka);
+        $this->assertFalse($lama->fresh()->nilai_dibuka);
+        $this->assertFalse($lama->fresh()->krsSedangDibuka());
+    }
+
+    public function test_database_menolak_dua_semester_aktif(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $kedua = $this->buatTahun(['semester' => 'Genap', 'tanggal_mulai' => '2027-02-01', 'tanggal_selesai' => '2027-06-30']);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        TahunAkademik::whereKey($kedua->id)->update(['status_aktif' => true]);
+    }
+
     public function test_semester_aktif_tidak_bisa_dihapus(): void
     {
         $aktif = $this->buatTahun(['status_aktif' => true]);
@@ -209,7 +307,48 @@ class PengaturanAkademikTest extends TestCase
         $this->assertModelMissing($lain);
     }
 
+    public function test_tahun_akademik_yang_punya_krs_tidak_bisa_dihapus(): void
+    {
+        $tahun = $this->buatTahun();
+        $this->buatKrs($this->buatMahasiswa(3), $tahun);
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.pengaturan.tahun-akademik.destroy', $tahun))
+            ->assertSessionHas('danger');
+
+        $this->assertModelExists($tahun);
+    }
+
+    public function test_tahun_akademik_yang_punya_kelas_tidak_bisa_dihapus(): void
+    {
+        $tahun = $this->buatTahun();
+        $this->buatKelas($tahun);
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.pengaturan.tahun-akademik.destroy', $tahun))
+            ->assertSessionHas('danger');
+
+        $this->assertModelExists($tahun);
+    }
+
     // ---------- Periode KRS & nilai ----------
+
+    public function test_buka_dan_tutup_periode_krs(): void
+    {
+        $aktif = $this->buatTahun(['status_aktif' => true]);
+        $this->actingAs($this->admin);
+
+        $this->put(route('admin.pengaturan.periode.update'), [
+            'jenis' => 'krs', 'dibuka' => '1',
+            'tanggal_mulai' => $this->tanggalInput('-1 day'),
+            'tanggal_selesai' => $this->tanggalInput('+7 days'),
+        ])->assertSessionHas('success');
+        $this->assertTrue($aktif->fresh()->krsSedangDibuka());
+
+        $this->put(route('admin.pengaturan.periode.update'), ['jenis' => 'krs', 'dibuka' => '0'])
+            ->assertSessionHasNoErrors();
+        $this->assertFalse($aktif->fresh()->krsSedangDibuka());
+    }
 
     public function test_periode_nilai_mengikuti_rentang_tanggal(): void
     {
@@ -251,137 +390,6 @@ class PengaturanAkademikTest extends TestCase
 
         $this->put(route('admin.pengaturan.periode.update'), ['jenis' => 'lain', 'dibuka' => '1'])
             ->assertSessionHasErrors('jenis');
-    }
-
-    // ---------- Kenaikan semester ----------
-
-    public function test_kenaikan_semester_hanya_untuk_mahasiswa_aktif(): void
-    {
-        $aktif = $this->buatMahasiswa(3);
-        $cuti = $this->buatMahasiswa(3, 'Cuti');
-        $maks = $this->buatMahasiswa(14);
-
-        $this->actingAs($this->admin)
-            ->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
-            ->assertSessionHas('success');
-
-        $this->assertSame(4, $aktif->fresh()->semester_berjalan);
-        $this->assertSame(3, $cuti->fresh()->semester_berjalan);
-        $this->assertSame(14, $maks->fresh()->semester_berjalan);
-    }
-
-    public function test_kenaikan_semester_per_angkatan_dan_wajib_konfirmasi(): void
-    {
-        $a2024 = Angkatan::create(['tahun' => 2024]);
-        $a2025 = Angkatan::create(['tahun' => 2025]);
-        $mhs2024 = $this->buatMahasiswa(5, 'Aktif', $a2024);
-        $mhs2025 = $this->buatMahasiswa(3, 'Aktif', $a2025);
-
-        $this->actingAs($this->admin);
-
-        // Tanpa konfirmasi ditolak
-        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['angkatan_id' => $a2025->id])
-            ->assertSessionHasErrors('konfirmasi');
-        $this->assertSame(3, $mhs2025->fresh()->semester_berjalan);
-
-        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['angkatan_id' => $a2025->id, 'konfirmasi' => '1']);
-
-        $this->assertSame(4, $mhs2025->fresh()->semester_berjalan);
-        $this->assertSame(5, $mhs2024->fresh()->semester_berjalan);
-    }
-
-    // ---------- Laporan ----------
-
-    public function test_laporan_menampilkan_ringkasan(): void
-    {
-        $this->buatTahun(['status_aktif' => true]);
-        $this->buatMahasiswa(1);
-        $this->buatMahasiswa(1);
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.laporan.index'))
-            ->assertOk()
-            ->assertSee('2026/2027 Ganjil')
-            ->assertSee('Teknik Informatika')
-            ->assertViewHas('mahasiswaAktif', 2)
-            ->assertViewHas('krsDisimpan', 0);
-    }
-
-    // ---------- Revisi: aktivasi tahun akademik ----------
-
-    public function test_aktivasi_kembali_semester_lama_tidak_membuka_periode_otomatis(): void
-    {
-        $lama = $this->buatTahun(['status_aktif' => true]);
-        $baru = $this->buatTahun(['semester' => 'Genap', 'tanggal_mulai' => '2027-02-01', 'tanggal_selesai' => '2027-06-30']);
-
-        $this->actingAs($this->admin);
-
-        // Buka periode KRS di semester lama
-        $this->put(route('admin.pengaturan.periode.update'), [
-            'jenis' => 'krs', 'dibuka' => '1',
-            'tanggal_mulai' => $this->tanggalInput('-1 day'),
-            'tanggal_selesai' => $this->tanggalInput('+7 days'),
-        ])->assertSessionHasNoErrors();
-        $this->assertTrue($lama->fresh()->krsSedangDibuka());
-
-        // Aktifkan semester lain: periode semester lama tertutup
-        $this->patch(route('admin.pengaturan.tahun-akademik.aktifkan', $baru));
-        $this->assertFalse($lama->fresh()->status_aktif);
-        $this->assertFalse($lama->fresh()->krs_dibuka);
-
-        // Aktifkan kembali semester lama: tetap tertutup
-        $this->patch(route('admin.pengaturan.tahun-akademik.aktifkan', $lama));
-        $this->assertTrue($lama->fresh()->status_aktif);
-        $this->assertFalse($lama->fresh()->krs_dibuka);
-        $this->assertFalse($lama->fresh()->nilai_dibuka);
-        $this->assertFalse($lama->fresh()->krsSedangDibuka());
-    }
-
-    public function test_database_menolak_dua_semester_aktif(): void
-    {
-        $this->buatTahun(['status_aktif' => true]);
-        $kedua = $this->buatTahun(['semester' => 'Genap', 'tanggal_mulai' => '2027-02-01', 'tanggal_selesai' => '2027-06-30']);
-
-        $this->expectException(UniqueConstraintViolationException::class);
-
-        TahunAkademik::whereKey($kedua->id)->update(['status_aktif' => true]);
-    }
-
-    public function test_tahun_akademik_yang_punya_krs_tidak_bisa_dihapus(): void
-    {
-        $tahun = $this->buatTahun();
-        $mhs = $this->buatMahasiswa(3);
-        Krs::create([
-            'mahasiswa_id' => $mhs->id,
-            'tahun_akademik_id' => $tahun->id,
-            'total_sks' => 3,
-            'status' => 'disimpan',
-        ]);
-
-        $this->actingAs($this->admin)
-            ->delete(route('admin.pengaturan.tahun-akademik.destroy', $tahun))
-            ->assertSessionHas('danger');
-
-        $this->assertModelExists($tahun);
-    }
-
-    // ---------- Revisi: periode KRS & nilai ----------
-
-    public function test_buka_dan_tutup_periode_krs(): void
-    {
-        $aktif = $this->buatTahun(['status_aktif' => true]);
-        $this->actingAs($this->admin);
-
-        $this->put(route('admin.pengaturan.periode.update'), [
-            'jenis' => 'krs', 'dibuka' => '1',
-            'tanggal_mulai' => $this->tanggalInput('-1 day'),
-            'tanggal_selesai' => $this->tanggalInput('+7 days'),
-        ])->assertSessionHas('success');
-        $this->assertTrue($aktif->fresh()->krsSedangDibuka());
-
-        $this->put(route('admin.pengaturan.periode.update'), ['jenis' => 'krs', 'dibuka' => '0'])
-            ->assertSessionHasNoErrors();
-        $this->assertFalse($aktif->fresh()->krsSedangDibuka());
     }
 
     public function test_tanggal_periode_wajib_diisi_saat_dibuka(): void
@@ -437,7 +445,7 @@ class PengaturanAkademikTest extends TestCase
         $this->assertFalse($tidakAktif->fresh()->krs_dibuka);
     }
 
-    // ---------- Revisi: riwayat status mahasiswa ----------
+    // ---------- Riwayat status mahasiswa ----------
 
     public function test_riwayat_status_mahasiswa_tercatat(): void
     {
@@ -460,5 +468,283 @@ class PengaturanAkademikTest extends TestCase
         $jumlah = RiwayatStatusMahasiswa::where('mahasiswa_id', $mhs->id)->count();
         $mhs->update(['nama' => 'Nama Baru']);
         $this->assertSame($jumlah, RiwayatStatusMahasiswa::where('mahasiswa_id', $mhs->id)->count());
+    }
+
+    // ---------- Kenaikan semester ----------
+
+    public function test_kenaikan_semester_hanya_untuk_mahasiswa_aktif_dan_melewati_semester_14(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+
+        $aktif = $this->buatMahasiswa(3);
+        $hampirMaks = $this->buatMahasiswa(13);
+        $maks = $this->buatMahasiswa(14);
+        $cuti = $this->buatMahasiswa(3, 'Cuti');
+        $lulus = $this->buatMahasiswa(8, 'Lulus');
+        $nonaktif = $this->buatMahasiswa(5, 'Nonaktif');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
+            ->assertSessionHas('success');
+
+        $this->assertSame(4, $aktif->fresh()->semester_berjalan);
+        $this->assertSame(14, $hampirMaks->fresh()->semester_berjalan);
+        $this->assertSame(14, $maks->fresh()->semester_berjalan); // dilewati, yang lain tetap diproses
+        $this->assertSame(3, $cuti->fresh()->semester_berjalan);
+        $this->assertSame(8, $lulus->fresh()->semester_berjalan);
+        $this->assertSame(5, $nonaktif->fresh()->semester_berjalan);
+
+        $this->assertDatabaseHas('kenaikan_semester', ['jumlah_naik' => 2, 'jumlah_dilewati' => 1]);
+    }
+
+    public function test_kenaikan_semester_wajib_konfirmasi_dan_semester_aktif(): void
+    {
+        $mhs = $this->buatMahasiswa(3);
+        $this->actingAs($this->admin);
+
+        // Tanpa semester aktif ditolak
+        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
+            ->assertSessionHas('warning');
+
+        $this->buatTahun(['status_aktif' => true]);
+
+        // Tanpa konfirmasi ditolak
+        $this->post(route('admin.pengaturan.kenaikan-semester.store'), [])
+            ->assertSessionHasErrors('konfirmasi');
+
+        $this->assertSame(3, $mhs->fresh()->semester_berjalan);
+        $this->assertDatabaseCount('kenaikan_semester', 0);
+    }
+
+    public function test_kenaikan_semester_hanya_sekali_untuk_setiap_tahun_akademik(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $berikutnya = $this->buatTahun([
+            'semester' => 'Genap',
+            'tanggal_mulai' => now()->addMonths(4)->toDateString(),
+            'tanggal_selesai' => now()->addMonths(8)->toDateString(),
+        ]);
+        $mhs = $this->buatMahasiswa(3);
+
+        $this->actingAs($this->admin);
+
+        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
+            ->assertSessionHas('success');
+        $this->assertSame(4, $mhs->fresh()->semester_berjalan);
+
+        // Kedua kali untuk tahun akademik yang sama: ditolak, tidak ada perubahan
+        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
+            ->assertSessionHas('danger');
+        $this->assertSame(4, $mhs->fresh()->semester_berjalan);
+        $this->assertDatabaseCount('kenaikan_semester', 1);
+
+        $this->get(route('admin.pengaturan.kenaikan-semester.index'))->assertSee('sudah dijalankan');
+
+        // Tahun akademik berikutnya boleh menjalankan lagi satu kali
+        $this->patch(route('admin.pengaturan.tahun-akademik.aktifkan', $berikutnya));
+        $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1'])
+            ->assertSessionHas('success');
+        $this->assertSame(5, $mhs->fresh()->semester_berjalan);
+        $this->assertDatabaseCount('kenaikan_semester', 2);
+    }
+
+    public function test_database_menolak_kenaikan_semester_ganda_untuk_tahun_yang_sama(): void
+    {
+        $tahun = $this->buatTahun();
+        $baris = [
+            'tahun_akademik_id' => $tahun->id,
+            'jumlah_naik' => 1,
+            'jumlah_dilewati' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        DB::table('kenaikan_semester')->insert($baris);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        DB::table('kenaikan_semester')->insert($baris);
+    }
+
+    public function test_filter_angkatan_tidak_membatasi_proses_kenaikan(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $a2024 = Angkatan::create(['tahun' => 2024]);
+        $a2025 = Angkatan::create(['tahun' => 2025]);
+        $mhs2024 = $this->buatMahasiswa(5, 'Aktif', $a2024);
+        $mhs2025 = $this->buatMahasiswa(3, 'Aktif', $a2025);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.pengaturan.kenaikan-semester.store'), [
+                'konfirmasi' => '1',
+                'angkatan_id' => $a2025->id, // diabaikan
+            ]);
+
+        $this->assertSame(6, $mhs2024->fresh()->semester_berjalan);
+        $this->assertSame(4, $mhs2025->fresh()->semester_berjalan);
+    }
+
+    public function test_kenaikan_semester_dibatalkan_total_jika_terjadi_kegagalan(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $mhs = $this->buatMahasiswa(3);
+
+        // Simulasi kegagalan SETELAH semester mahasiswa dinaikkan
+        DB::listen(function ($query) {
+            if (str_starts_with(strtolower(ltrim($query->sql)), 'update') && str_contains($query->sql, 'mahasiswa')) {
+                throw new \RuntimeException('Kegagalan buatan untuk pengujian');
+            }
+        });
+
+        $this->actingAs($this->admin);
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->post(route('admin.pengaturan.kenaikan-semester.store'), ['konfirmasi' => '1']);
+            $this->fail('Proses seharusnya gagal.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Kegagalan buatan untuk pengujian', $e->getMessage());
+        }
+
+        // Transaksi dibatalkan: tidak ada perubahan setengah jalan
+        $this->assertSame(3, $mhs->fresh()->semester_berjalan);
+        $this->assertDatabaseCount('kenaikan_semester', 0);
+    }
+
+    // ---------- Laporan ----------
+
+    public function test_laporan_menampilkan_ringkasan(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $this->buatMahasiswa(1);
+        $this->buatMahasiswa(1);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.laporan.index'))
+            ->assertOk()
+            ->assertSee('2026/2027 Ganjil')
+            ->assertSee('Teknik Informatika')
+            ->assertSee('Jumlah Kelas')
+            ->assertDontSee('Kelas Dibuka')
+            ->assertViewHas('mahasiswaAktif', 2)
+            ->assertViewHas('sudahKrs', 0);
+    }
+
+    public function test_laporan_historis_memakai_riwayat_status_bukan_status_terkini(): void
+    {
+        $lama = $this->buatTahun([
+            'tahun_akademik' => '2024/2025', 'semester' => 'Ganjil',
+            'tanggal_mulai' => '2024-09-01', 'tanggal_selesai' => '2025-01-31',
+        ]);
+        $aktif = $this->buatTahun(['status_aktif' => true]);
+
+        $a2023 = Angkatan::firstOrCreate(['tahun' => 2023]);
+        $a2025 = Angkatan::firstOrCreate(['tahun' => 2025]);
+
+        $this->buatMahasiswa(5, 'Aktif', $a2023);            // aktif sejak 2023
+        $cuti = $this->buatMahasiswa(5, 'Aktif', $a2023);
+        $cuti->update(['status' => 'Cuti']);                  // Cuti baru berlaku mulai hari ini
+        $this->buatMahasiswa(1, 'Aktif', $a2025);            // baru masuk Agustus 2025
+
+        $this->actingAs($this->admin);
+
+        // Semester lama (berakhir Jan 2025): yang Cuti hari ini masih tercatat Aktif; yang masuk 2025 belum ada
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $lama->id]))
+            ->assertOk()
+            ->assertViewHas('mahasiswaAktif', 2);
+
+        // Semester aktif sekarang: yang Cuti tidak dihitung, mahasiswa baru 2025 dihitung
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $aktif->id]))
+            ->assertOk()
+            ->assertViewHas('mahasiswaAktif', 2);
+    }
+
+    public function test_persentase_krs_dihitung_dari_mahasiswa_aktif_pada_tahun_yang_sama(): void
+    {
+        $tahun = $this->buatTahun(['status_aktif' => true]);
+        $lain = $this->buatTahun([
+            'tahun_akademik' => '2025/2026', 'semester' => 'Genap',
+            'tanggal_mulai' => '2025-02-01', 'tanggal_selesai' => '2025-06-30',
+        ]);
+
+        $a = $this->buatMahasiswa(3);
+        $b = $this->buatMahasiswa(3);
+        $c = $this->buatMahasiswa(3);
+        $d = $this->buatMahasiswa(3);
+        $d->update(['status' => 'Cuti']);
+
+        $this->buatKrs($a, $tahun);
+        $this->buatKrs($b, $tahun);
+        $this->buatKrs($d, $tahun); // Cuti: tidak ikut dihitung
+        $this->buatKrs($c, $lain);  // KRS di tahun akademik lain: tidak dihitung
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.laporan.index', ['tahun_akademik_id' => $tahun->id]))
+            ->assertOk()
+            ->assertViewHas('mahasiswaAktif', 3)
+            ->assertViewHas('sudahKrs', 2)
+            ->assertViewHas('persenKrs', 67);
+    }
+
+    public function test_rata_rata_dan_sebaran_nilai_sesuai_filter_laporan(): void
+    {
+        $tahun = $this->buatTahun(['status_aktif' => true]);
+        $lain = $this->buatTahun([
+            'tahun_akademik' => '2025/2026', 'semester' => 'Genap',
+            'tanggal_mulai' => '2025-02-01', 'tanggal_selesai' => '2025-06-30',
+        ]);
+        $if = $this->buatProdi();
+        $si = $this->buatProdi('SI', 'Sistem Informasi');
+
+        $mhsIf = $this->buatMahasiswa(3, 'Aktif', null, $if);
+        $mhsSi = $this->buatMahasiswa(3, 'Aktif', null, $si);
+
+        $kelas = $this->buatKelas($tahun, $if);
+        $kelasLain = $this->buatKelas($lain, $if);
+
+        $this->buatNilai($this->buatKrs($mhsIf, $tahun), $kelas, 90, 'A');
+        $this->buatNilai($this->buatKrs($mhsSi, $tahun), $kelas, 65, 'C');
+        // Nilai di tahun akademik lain tidak boleh ikut terhitung
+        $this->buatNilai($this->buatKrs($mhsIf, $lain), $kelasLain, 30, 'E');
+
+        $this->actingAs($this->admin);
+
+        // Semua prodi, tahun terpilih
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $tahun->id]))
+            ->assertOk()
+            ->assertViewHas('totalNilai', 2)
+            ->assertViewHas('rataRataNilai', fn ($v) => abs($v - 77.5) < 0.01)
+            ->assertViewHas('sebaranNilai', fn ($s) => $s['A'] === 1 && $s['C'] === 1 && $s['E'] === 0);
+
+        // Prodi IF saja
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $tahun->id, 'program_studi_id' => $if->id]))
+            ->assertViewHas('totalNilai', 1)
+            ->assertViewHas('rataRataNilai', fn ($v) => abs($v - 90) < 0.01)
+            ->assertViewHas('sebaranNilai', fn ($s) => $s['A'] === 1 && $s['C'] === 0);
+
+        // Prodi SI saja
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $tahun->id, 'program_studi_id' => $si->id]))
+            ->assertViewHas('totalNilai', 1)
+            ->assertViewHas('rataRataNilai', fn ($v) => abs($v - 65) < 0.01)
+            ->assertViewHas('sebaranNilai', fn ($s) => $s['C'] === 1 && $s['A'] === 0);
+    }
+
+    public function test_parameter_laporan_tidak_valid_ditolak(): void
+    {
+        $this->buatTahun(['status_aktif' => true]);
+        $this->actingAs($this->admin);
+
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => 9999]))
+            ->assertStatus(422)
+            ->assertSee('Tahun akademik yang dipilih tidak ditemukan')
+            ->assertViewHas('terpilih', fn ($v) => $v === null);
+
+        $this->get(route('admin.laporan.index', ['program_studi_id' => 9999]))
+            ->assertStatus(422)
+            ->assertSee('Program studi yang dipilih tidak ditemukan');
+
+        $this->get(route('admin.laporan.index', ['tahun_akademik_id' => 'abc']))
+            ->assertStatus(422)
+            ->assertSee('Tahun akademik tidak valid');
     }
 }

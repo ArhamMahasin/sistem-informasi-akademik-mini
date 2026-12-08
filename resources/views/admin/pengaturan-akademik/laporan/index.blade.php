@@ -15,7 +15,17 @@
 
     @include('admin.pengaturan-akademik.partials.nav')
 
-    @if (! $terpilih)
+    @if (! empty($galat))
+        <x-alert type="danger" :dismissible="false">
+            <div class="fw-semibold mb-1">Laporan tidak dapat ditampilkan:</div>
+            <ul class="mb-2 ps-3">
+                @foreach ($galat as $pesan)
+                    <li>{{ $pesan }}</li>
+                @endforeach
+            </ul>
+            <a href="{{ route('admin.laporan.index') }}" class="btn btn-sm btn-outline-danger">Kembali ke laporan</a>
+        </x-alert>
+    @elseif (! $terpilih)
         <div class="card border-0 shadow-sm">
             <x-empty-state
                 title="Belum Ada Tahun Akademik"
@@ -52,13 +62,13 @@
         {{-- Ringkasan --}}
         <div class="row g-3 mb-4">
             <div class="col-sm-6 col-xl-3">
-                <x-stat-card title="Mahasiswa Aktif" :value="$mahasiswaAktif" description="Status Aktif saat ini" />
+                <x-stat-card title="Mahasiswa Aktif" :value="$mahasiswaAktif" :description="'Per ' . $acuan->format('d/m/Y') . ' (riwayat status)'" />
             </div>
             <div class="col-sm-6 col-xl-3">
-                <x-stat-card title="KRS Disimpan" :value="$krsDisimpan" :description="'Pada ' . $terpilih->label" />
+                <x-stat-card title="Sudah Mengisi KRS" :value="$sudahKrs" :description="$persenKrs . '% dari mahasiswa aktif'" />
             </div>
             <div class="col-sm-6 col-xl-3">
-                <x-stat-card title="Kelas Dibuka" :value="$kelasDibuka" :description="'Pada ' . $terpilih->label" />
+                <x-stat-card title="Jumlah Kelas" :value="$jumlahKelas" :description="'Pada ' . $terpilih->label" />
             </div>
             <div class="col-sm-6 col-xl-3">
                 <x-stat-card
@@ -113,7 +123,7 @@
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-4">
                         @if ($totalNilai === 0)
-                            <p class="text-secondary mb-0">Belum ada nilai yang disimpan dosen pada periode ini.</p>
+                            <p class="text-secondary mb-0">Belum ada nilai yang disimpan dosen pada filter ini.</p>
                         @else
                             @foreach ($sebaranNilai as $huruf => $jumlah)
                                 @php $persen = round($jumlah / $totalNilai * 100); @endphp

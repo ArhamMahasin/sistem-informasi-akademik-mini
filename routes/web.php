@@ -7,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Mahasiswa\AkademikController;
 
 // Landing Page
 Route::get('/', function () {
@@ -87,4 +88,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
+
+        Route::get('/akademik', [AkademikController::class, 'index'])
+            ->name('akademik.index');
     });

@@ -87,6 +87,11 @@
                     Dashboard
                 </a>
 
+                <a href="{{ route('mahasiswa.akademik.index') }}"
+                   class="sidebar-link {{ request()->routeIs('mahasiswa.akademik.*') ? 'active' : '' }}">
+                    Informasi Akademik
+                </a>
+
                 <div class="sidebar-link text-secondary" aria-disabled="true">
                     Kartu Rencana Studi
                     <small class="ms-auto">Segera</small>

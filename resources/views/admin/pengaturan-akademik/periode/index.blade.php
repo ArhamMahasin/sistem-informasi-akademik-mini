@@ -31,9 +31,15 @@
             </x-empty-state>
         </div>
     @else
+        @php
+            $batasAwal = $aktif->tanggal_mulai->format('Y-m-d') . 'T00:00';
+            $batasAkhir = $aktif->tanggal_selesai->format('Y-m-d') . 'T23:59';
+        @endphp
+
         <x-alert type="info" :dismissible="false">
             Semester aktif: <strong>{{ $aktif->label }}</strong>.
-            Tanggal boleh dikosongkan jika periode tidak dibatasi waktu.
+            Tanggal mulai dan selesai wajib diisi untuk membuka periode, dan harus berada dalam rentang semester aktif
+            ({{ $aktif->tanggal_mulai->format('d/m/Y') }} – {{ $aktif->tanggal_selesai->format('d/m/Y') }}).
             Periode yang sudah ditutup dapat dibuka kembali kapan saja.
         </x-alert>
 
@@ -106,12 +112,12 @@
                                 <div class="col-sm-6">
                                     <label for="{{ $p['jenis'] }}_mulai" class="form-label">Mulai</label>
                                     <input type="datetime-local" id="{{ $p['jenis'] }}_mulai" name="tanggal_mulai"
-                                           value="{{ $nilaiMulai }}" class="form-control">
+                                           value="{{ $nilaiMulai }}" min="{{ $batasAwal }}" max="{{ $batasAkhir }}" class="form-control">
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="{{ $p['jenis'] }}_selesai" class="form-label">Selesai</label>
                                     <input type="datetime-local" id="{{ $p['jenis'] }}_selesai" name="tanggal_selesai"
-                                           value="{{ $nilaiSelesai }}" class="form-control">
+                                           value="{{ $nilaiSelesai }}" min="{{ $batasAwal }}" max="{{ $batasAkhir }}" class="form-control">
                                 </div>
                             </div>
                         </div>

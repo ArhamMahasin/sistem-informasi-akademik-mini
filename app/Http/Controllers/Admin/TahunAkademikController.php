@@ -85,28 +85,43 @@ class TahunAkademikController extends Controller
             ->route('admin.pengaturan.tahun-akademik.index')
             ->with('success', "Tahun akademik {$label} berhasil dihapus.");
     }
-
     /**
      * Menjadikan satu tahun akademik sebagai semester aktif.
-     * Hanya boleh ada satu semester aktif; periode KRS dan nilai
-     * pada semester lama otomatis ditutup.
+     * - Semua baris dikunci, jadi dua aktivasi bersamaan antri satu per satu.
+     * - Semester lain dinonaktifkan dan periode KRS/nilainya ditutup.
+     * - Semester yang diaktifkan selalu mulai dengan periode tertutup
+     *   (admin membuka kembali secara manual).
      */
     public function aktifkan(TahunAkademik $tahunAkademik): RedirectResponse
     {
-        if ($tahunAkademik->status_aktif) {
-            return back()->with('info', "{$tahunAkademik->label} sudah menjadi semester aktif.");
-        }
+        $sudahAktif = DB::transaction(function () use ($tahunAkademik) {
+            $semua = TahunAkademik::lockForUpdate()->get();
+            $target = $semua->firstWhere('id', $tahunAkademik->id);
 
-        DB::transaction(function () use ($tahunAkademik) {
-            TahunAkademik::where('id', '!=', $tahunAkademik->id)->update([
+            abort_unless($target, 404);
+
+            if ($target->status_aktif) {
+                return true;
+            }
+
+            TahunAkademik::query()->update([
                 'status_aktif' => false,
                 'krs_dibuka' => false,
                 'nilai_dibuka' => false,
             ]);
 
-            $tahunAkademik->update(['status_aktif' => true]);
+            $target->update([
+                'status_aktif' => true,
+                'krs_dibuka' => false,
+                'nilai_dibuka' => false,
+            ]);
+
+            return false;
         });
 
-        return back()->with('success', "{$tahunAkademik->label} sekarang menjadi semester aktif.");
-    }
-}
+        if ($sudahAktif) {
+            return back()->with('info', "{$tahunAkademik->label} sudah menjadi semester aktif.");
+        }
+
+        return back()->with('success', "{$tahunAkademik->label} sekarang menjadi semester aktif. Periode KRS dan nilai dalam keadaan tertutup; atur dan buka kembali secara manual.");
+    }}

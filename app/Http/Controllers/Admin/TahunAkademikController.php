@@ -41,7 +41,8 @@ class TahunAkademikController extends Controller
     public function create(): View
     {
         return view('admin.pengaturan-akademik.tahun-akademik.create', [
-            'tahunAkademik' => new TahunAkademik,
+            'tahunAkademik' => new TahunAkademik(),
+            'opsiTahun' => TahunAkademikRequest::opsiTahun(),
         ]);
     }
 
@@ -56,16 +57,32 @@ class TahunAkademikController extends Controller
 
     public function edit(TahunAkademik $tahunAkademik): View
     {
-        return view('admin.pengaturan-akademik.tahun-akademik.edit', compact('tahunAkademik'));
+        return view('admin.pengaturan-akademik.tahun-akademik.edit', [
+            'tahunAkademik' => $tahunAkademik,
+            'opsiTahun' => TahunAkademikRequest::opsiTahun($tahunAkademik->tahun_akademik),
+        ]);
     }
 
     public function update(TahunAkademikRequest $request, TahunAkademik $tahunAkademik): RedirectResponse
     {
-        $tahunAkademik->update($request->validated());
+        $ditutup = DB::transaction(function () use ($request, $tahunAkademik) {
+            $tahunAkademik->update($request->validated());
 
-        return redirect()
+            return $this->tutupPeriodeDiLuarRentang($tahunAkademik->refresh());
+        });
+
+        $respons = redirect()
             ->route('admin.pengaturan.tahun-akademik.index')
             ->with('success', "Tahun akademik {$tahunAkademik->label} berhasil diperbarui.");
+
+        if ($ditutup !== []) {
+            $respons->with(
+                'warning',
+                'Periode ' . implode(' dan ', $ditutup) . ' ditutup dan jadwalnya dihapus karena berada di luar rentang semester yang baru. Atur ulang di tab Periode KRS & Nilai.'
+            );
+        }
+
+        return $respons;
     }
 
     public function destroy(TahunAkademik $tahunAkademik): RedirectResponse
@@ -85,6 +102,7 @@ class TahunAkademikController extends Controller
             ->route('admin.pengaturan.tahun-akademik.index')
             ->with('success', "Tahun akademik {$label} berhasil dihapus.");
     }
+
     /**
      * Menjadikan satu tahun akademik sebagai semester aktif.
      * - Semua baris dikunci, jadi dua aktivasi bersamaan antri satu per satu.
@@ -124,4 +142,40 @@ class TahunAkademikController extends Controller
         }
 
         return back()->with('success', "{$tahunAkademik->label} sekarang menjadi semester aktif. Periode KRS dan nilai dalam keadaan tertutup; atur dan buka kembali secara manual.");
-    }}
+    }
+
+    /**
+     * Setelah tanggal semester berubah, periode KRS/nilai yang keluar dari rentang
+     * semester ditutup dan tanggalnya dihapus. Mengembalikan nama periode yang ditutup.
+     */
+    private function tutupPeriodeDiLuarRentang(TahunAkademik $tahun): array
+    {
+        $awal = $tahun->tanggal_mulai->copy()->startOfDay();
+        $akhir = $tahun->tanggal_selesai->copy()->endOfDay();
+        $ditutup = [];
+
+        foreach (['krs' => 'pengisian KRS', 'nilai' => 'perubahan nilai'] as $jenis => $nama) {
+            $mulai = $tahun->{"tanggal_mulai_{$jenis}"};
+            $selesai = $tahun->{"tanggal_selesai_{$jenis}"};
+
+            if (! $mulai && ! $selesai) {
+                continue;
+            }
+
+            $keluar = ($mulai && ($mulai->lt($awal) || $mulai->gt($akhir)))
+                || ($selesai && ($selesai->lt($awal) || $selesai->gt($akhir)));
+
+            if ($keluar) {
+                $tahun->update([
+                    "{$jenis}_dibuka" => false,
+                    "tanggal_mulai_{$jenis}" => null,
+                    "tanggal_selesai_{$jenis}" => null,
+                ]);
+
+                $ditutup[] = $nama;
+            }
+        }
+
+        return $ditutup;
+    }
+}

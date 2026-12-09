@@ -97,13 +97,20 @@ class TahunAkademik extends Model
             && $this->dalamRentang($this->tanggal_mulai_nilai, $this->tanggal_selesai_nilai);
     }
 
-       /**
-     * Periode hanya dianggap terbuka jika kedua tanggal terisi
-     * dan waktu sekarang berada di antaranya.
+    /**
+     * Periode hanya dianggap terbuka jika kedua tanggal terisi, berada di dalam
+     * rentang semester, dan waktu sekarang berada di antaranya.
      */
     private function dalamRentang(?Carbon $mulai, ?Carbon $selesai): bool
     {
         if (! $mulai || ! $selesai) {
+            return false;
+        }
+
+        $awalSemester = $this->tanggal_mulai->copy()->startOfDay();
+        $akhirSemester = $this->tanggal_selesai->copy()->endOfDay();
+
+        if ($mulai->lt($awalSemester) || $selesai->gt($akhirSemester)) {
             return false;
         }
 

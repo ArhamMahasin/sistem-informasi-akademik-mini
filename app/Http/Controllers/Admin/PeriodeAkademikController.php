@@ -40,11 +40,38 @@ class PeriodeAkademikController extends Controller
             "tanggal_selesai_{$jenis}" => $request->validated('tanggal_selesai'),
         ]);
 
-        $nama = $jenis === 'krs' ? 'Periode pengisian KRS' : 'Periode perubahan nilai';
-        $status = $dibuka ? 'dibuka' : 'ditutup';
+        [$tipe, $pesan] = $this->pesanHasil($aktif->refresh(), $jenis, $dibuka);
 
         return redirect()
             ->route('admin.pengaturan.periode.index')
-            ->with('success', "{$nama} {$aktif->label} berhasil {$status}.");
+            ->with($tipe, $pesan);
+    }
+
+    /**
+     * Pesan sesuai keadaan sebenarnya: ditutup, benar-benar terbuka sekarang,
+     * baru akan dibuka nanti, atau jadwalnya sudah lewat.
+     */
+    private function pesanHasil(TahunAkademik $aktif, string $jenis, bool $dibuka): array
+    {
+        $nama = $jenis === 'krs' ? 'periode pengisian KRS' : 'periode perubahan nilai';
+
+        if (! $dibuka) {
+            return ['success', ucfirst("{$nama} {$aktif->label} berhasil ditutup.")];
+        }
+
+        $sedangDibuka = $jenis === 'krs' ? $aktif->krsSedangDibuka() : $aktif->nilaiSedangDibuka();
+
+        if ($sedangDibuka) {
+            return ['success', ucfirst("{$nama} {$aktif->label} berhasil dibuka.")];
+        }
+
+        $mulai = $aktif->{"tanggal_mulai_{$jenis}"};
+        $selesai = $aktif->{"tanggal_selesai_{$jenis}"};
+
+        if ($mulai && now()->lt($mulai)) {
+            return ['info', "Jadwal {$nama} disimpan. Periode akan dibuka pada {$mulai->format('d/m/Y H:i')}."];
+        }
+
+        return ['warning', "Jadwal {$nama} disimpan, tetapi rentang waktunya sudah lewat ({$mulai?->format('d/m/Y H:i')} – {$selesai?->format('d/m/Y H:i')}) sehingga periode tidak terbuka. Ubah tanggalnya agar mencakup waktu sekarang."];
     }
 }

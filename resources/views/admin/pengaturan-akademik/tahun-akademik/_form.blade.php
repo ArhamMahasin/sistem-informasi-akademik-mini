@@ -4,13 +4,17 @@
         <div class="row g-3">
             <div class="col-md-6">
                 <label for="tahun_akademik" class="form-label">Tahun Akademik <span class="text-danger">*</span></label>
-                <input type="text" id="tahun_akademik" name="tahun_akademik" maxlength="9"
-                       value="{{ old('tahun_akademik', $tahunAkademik->tahun_akademik) }}"
-                       class="form-control @error('tahun_akademik') is-invalid @enderror"
-                       placeholder="2026/2027" required>
+                <select id="tahun_akademik" name="tahun_akademik"
+                        class="form-select @error('tahun_akademik') is-invalid @enderror" required>
+                    <option value="">Pilih tahun akademik</option>
+                    @foreach ($opsiTahun as $opsi)
+                        <option value="{{ $opsi }}" @selected(old('tahun_akademik', $tahunAkademik->tahun_akademik) === $opsi)>{{ $opsi }}</option>
+                    @endforeach
+                </select>
                 @error('tahun_akademik')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
+                <div class="form-text">Tanggal semester harus berada di antara 1 Agustus dan 31 Juli tahun akademik ini.</div>
             </div>
 
             <div class="col-md-6">
@@ -24,6 +28,7 @@
                 @error('semester')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
+                <div class="form-text">Semester Genap harus mulai setelah Ganjil selesai, dan tidak boleh tumpang tindih.</div>
             </div>
 
             <div class="col-md-6">
@@ -53,3 +58,29 @@
         <a href="{{ route('admin.pengaturan.tahun-akademik.index') }}" class="btn btn-light border">Batal</a>
     </div>
 </div>
+
+<script>
+    // Membatasi pilihan tanggal sesuai tahun akademik yang dipilih (1 Agustus – 31 Juli).
+    (function () {
+        var tahun = document.getElementById('tahun_akademik');
+        var mulai = document.getElementById('tanggal_mulai');
+        var selesai = document.getElementById('tanggal_selesai');
+
+        function atur() {
+            var cocok = /^(\d{4})\/(\d{4})$/.exec(tahun.value);
+
+            [mulai, selesai].forEach(function (el) {
+                if (cocok) {
+                    el.min = cocok[1] + '-08-01';
+                    el.max = cocok[2] + '-07-31';
+                } else {
+                    el.removeAttribute('min');
+                    el.removeAttribute('max');
+                }
+            });
+        }
+
+        tahun.addEventListener('change', atur);
+        atur();
+    })();
+</script>

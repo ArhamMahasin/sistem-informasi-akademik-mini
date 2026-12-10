@@ -28,8 +28,6 @@ class KelasKuliahRequest extends FormRequest
             'nama_kelas' => [
                 'required',
                 Rule::in(['A', 'B', 'C', 'D']),
-                // Satu mata kuliah hanya boleh punya satu kelas dengan nama
-                // yang sama pada tahun akademik yang sama.
                 Rule::unique('kelas_kuliah', 'nama_kelas')
                     ->where('mata_kuliah_id', $this->input('mata_kuliah_id'))
                     ->where('tahun_akademik_id', $this->input('tahun_akademik_id'))
@@ -81,13 +79,14 @@ class KelasKuliahRequest extends FormRequest
                 if (
                     $terisi > 0
                     && (
-                        $this->integer('mata_kuliah_id') !== $kelas->mata_kuliah_id
-                        || $this->integer('tahun_akademik_id') !== $kelas->tahun_akademik_id
+                        $this->integer('mata_kuliah_id') !== (int) $kelas->mata_kuliah_id
+                        || $this->integer('tahun_akademik_id') !== (int) $kelas->tahun_akademik_id
+                        || $this->input('nama_kelas') !== $kelas->nama_kelas
                     )
                 ) {
                     $validator->errors()->add(
                         'mata_kuliah_id',
-                        'Mata kuliah dan tahun akademik tidak dapat diubah karena kelas sudah dipilih mahasiswa.'
+                        'Mata kuliah, tahun akademik, dan nama kelas tidak dapat diubah karena kelas sudah dipilih mahasiswa.'
                     );
                 }
             }

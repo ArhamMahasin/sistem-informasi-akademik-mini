@@ -37,7 +37,10 @@ class KelasKuliahTest extends TestCase
         $this->withoutVite();
 
         $this->admin = $this->buatUser('admin');
-        $this->prodi = ProgramStudi::create(['kode_prodi' => 'IF', 'nama_prodi' => 'Teknik Informatika']);
+        $this->prodi = ProgramStudi::create([
+            'kode_prodi' => 'IF',
+            'nama_prodi' => 'Teknik Informatika',
+        ]);
 
         $this->ganjil = $this->buatTahunAkademik('Ganjil');
         $this->genap = $this->buatTahunAkademik('Genap');
@@ -72,8 +75,12 @@ class KelasKuliahTest extends TestCase
         ], $data));
     }
 
-    private function buatKelas(MataKuliah $mk, ?TahunAkademik $tahun = null, string $nama = 'A', int $kapasitas = 35): KelasKuliah
-    {
+    private function buatKelas(
+        MataKuliah $mk,
+        ?TahunAkademik $tahun = null,
+        string $nama = 'A',
+        int $kapasitas = 35
+    ): KelasKuliah {
         return KelasKuliah::create([
             'mata_kuliah_id' => $mk->id,
             'tahun_akademik_id' => ($tahun ?? $this->ganjil)->id,
@@ -83,8 +90,10 @@ class KelasKuliahTest extends TestCase
     }
 
     /** Membuat satu mahasiswa yang memilih kelas tertentu pada KRS-nya. */
-    private function daftarkanMahasiswa(KelasKuliah $kelas, string $nim = '2400001'): void
-    {
+    private function daftarkanMahasiswa(
+        KelasKuliah $kelas,
+        string $nim = '2400001'
+    ): void {
         $angkatan = Angkatan::firstOrCreate(['tahun' => 2024]);
 
         $mahasiswa = Mahasiswa::create([
@@ -105,7 +114,10 @@ class KelasKuliahTest extends TestCase
             'status' => 'disimpan',
         ]);
 
-        DetailKrs::create(['krs_id' => $krs->id, 'kelas_kuliah_id' => $kelas->id]);
+        DetailKrs::create([
+            'krs_id' => $krs->id,
+            'kelas_kuliah_id' => $kelas->id,
+        ]);
     }
 
     private function dataValid(MataKuliah $mk, array $ganti = []): array
@@ -175,7 +187,12 @@ class KelasKuliahTest extends TestCase
     public function test_nama_kelas_sama_boleh_untuk_mata_kuliah_berbeda(): void
     {
         $this->buatKelas($this->buatMataKuliah(), $this->ganjil, 'A');
-        $mk2 = $this->buatMataKuliah(['kode_mk' => 'IF103', 'nama_mk' => 'Matematika Diskrit', 'semester' => 3]);
+
+        $mk2 = $this->buatMataKuliah([
+            'kode_mk' => 'IF103',
+            'nama_mk' => 'Matematika Diskrit',
+            'semester' => 3,
+        ]);
 
         $this->actingAs($this->admin)
             ->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk2))
@@ -190,14 +207,20 @@ class KelasKuliahTest extends TestCase
 
         $this->actingAs($this->admin);
 
-        $this->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk, ['kapasitas' => 36]))
-            ->assertSessionHasErrors('kapasitas');
+        $this->post(
+            route('admin.akademik.kelas-kuliah.store'),
+            $this->dataValid($mk, ['kapasitas' => 36])
+        )->assertSessionHasErrors('kapasitas');
 
-        $this->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk, ['kapasitas' => 0]))
-            ->assertSessionHasErrors('kapasitas');
+        $this->post(
+            route('admin.akademik.kelas-kuliah.store'),
+            $this->dataValid($mk, ['kapasitas' => 0])
+        )->assertSessionHasErrors('kapasitas');
 
-        $this->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk, ['nama_kelas' => 'E']))
-            ->assertSessionHasErrors('nama_kelas');
+        $this->post(
+            route('admin.akademik.kelas-kuliah.store'),
+            $this->dataValid($mk, ['nama_kelas' => 'E'])
+        )->assertSessionHasErrors('nama_kelas');
 
         $this->assertDatabaseCount('kelas_kuliah', 0);
     }
@@ -207,9 +230,12 @@ class KelasKuliahTest extends TestCase
         $mk = $this->buatMataKuliah(['semester' => 1]);
 
         $this->actingAs($this->admin)
-            ->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk, [
-                'tahun_akademik_id' => $this->genap->id,
-            ]))
+            ->post(
+                route('admin.akademik.kelas-kuliah.store'),
+                $this->dataValid($mk, [
+                    'tahun_akademik_id' => $this->genap->id,
+                ])
+            )
             ->assertSessionHasErrors('mata_kuliah_id');
 
         $this->assertDatabaseCount('kelas_kuliah', 0);
@@ -217,12 +243,19 @@ class KelasKuliahTest extends TestCase
 
     public function test_mata_kuliah_genap_dapat_dibuka_di_semester_genap(): void
     {
-        $mk = $this->buatMataKuliah(['kode_mk' => 'IF102', 'nama_mk' => 'Struktur Data', 'semester' => 2]);
+        $mk = $this->buatMataKuliah([
+            'kode_mk' => 'IF102',
+            'nama_mk' => 'Struktur Data',
+            'semester' => 2,
+        ]);
 
         $this->actingAs($this->admin)
-            ->post(route('admin.akademik.kelas-kuliah.store'), $this->dataValid($mk, [
-                'tahun_akademik_id' => $this->genap->id,
-            ]))
+            ->post(
+                route('admin.akademik.kelas-kuliah.store'),
+                $this->dataValid($mk, [
+                    'tahun_akademik_id' => $this->genap->id,
+                ])
+            )
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('kelas_kuliah', 1);
@@ -236,41 +269,118 @@ class KelasKuliahTest extends TestCase
         $kelas = $this->buatKelas($mk);
 
         $this->actingAs($this->admin)
-            ->put(route('admin.akademik.kelas-kuliah.update', $kelas), $this->dataValid($mk, [
-                'nama_kelas' => 'B',
-                'kapasitas' => 30,
-            ]))
+            ->put(
+                route('admin.akademik.kelas-kuliah.update', $kelas),
+                $this->dataValid($mk, [
+                    'nama_kelas' => 'B',
+                    'kapasitas' => 30,
+                ])
+            )
             ->assertRedirect(route('admin.akademik.kelas-kuliah.index'));
 
-        $this->assertDatabaseHas('kelas_kuliah', ['id' => $kelas->id, 'nama_kelas' => 'B', 'kapasitas' => 30]);
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+            'nama_kelas' => 'B',
+            'kapasitas' => 30,
+        ]);
     }
 
     public function test_kapasitas_tidak_boleh_di_bawah_jumlah_mahasiswa_terdaftar(): void
     {
         $mk = $this->buatMataKuliah();
         $kelas = $this->buatKelas($mk);
+
         $this->daftarkanMahasiswa($kelas, '2400001');
         $this->daftarkanMahasiswa($kelas, '2400002');
 
         $this->actingAs($this->admin)
-            ->put(route('admin.akademik.kelas-kuliah.update', $kelas), $this->dataValid($mk, ['kapasitas' => 1]))
+            ->put(
+                route('admin.akademik.kelas-kuliah.update', $kelas),
+                $this->dataValid($mk, ['kapasitas' => 1])
+            )
             ->assertSessionHasErrors('kapasitas');
 
-        $this->assertDatabaseHas('kelas_kuliah', ['id' => $kelas->id, 'kapasitas' => 35]);
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+            'kapasitas' => 35,
+        ]);
     }
 
     public function test_mata_kuliah_kelas_yang_sudah_dipilih_mahasiswa_tidak_dapat_diganti(): void
     {
         $mk = $this->buatMataKuliah();
-        $lain = $this->buatMataKuliah(['kode_mk' => 'IF103', 'nama_mk' => 'Matematika Diskrit', 'semester' => 3]);
+
+        $lain = $this->buatMataKuliah([
+            'kode_mk' => 'IF103',
+            'nama_mk' => 'Matematika Diskrit',
+            'semester' => 3,
+        ]);
+
         $kelas = $this->buatKelas($mk);
         $this->daftarkanMahasiswa($kelas);
 
         $this->actingAs($this->admin)
-            ->put(route('admin.akademik.kelas-kuliah.update', $kelas), $this->dataValid($lain))
+            ->put(
+                route('admin.akademik.kelas-kuliah.update', $kelas),
+                $this->dataValid($lain)
+            )
             ->assertSessionHasErrors('mata_kuliah_id');
 
-        $this->assertDatabaseHas('kelas_kuliah', ['id' => $kelas->id, 'mata_kuliah_id' => $mk->id]);
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+            'mata_kuliah_id' => $mk->id,
+        ]);
+    }
+
+    public function test_nama_kelas_yang_sudah_dipilih_mahasiswa_tidak_dapat_diubah(): void
+    {
+        $mk = $this->buatMataKuliah();
+        $kelas = $this->buatKelas($mk);
+
+        $this->daftarkanMahasiswa($kelas);
+
+        $this->actingAs($this->admin)
+            ->put(
+                route('admin.akademik.kelas-kuliah.update', $kelas),
+                $this->dataValid($mk, [
+                    'nama_kelas' => 'B',
+                ])
+            )
+            ->assertSessionHasErrors('mata_kuliah_id');
+
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+            'nama_kelas' => 'A',
+        ]);
+    }
+
+    public function test_tahun_akademik_kelas_yang_sudah_dipilih_mahasiswa_tidak_dapat_diganti(): void
+    {
+        $mk = $this->buatMataKuliah();
+        $kelas = $this->buatKelas($mk);
+
+        $tahunLain = TahunAkademik::create([
+            'tahun_akademik' => '2027/2028',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2027-09-01',
+            'tanggal_selesai' => '2028-01-31',
+        ]);
+
+        $this->daftarkanMahasiswa($kelas);
+
+        $this->actingAs($this->admin)
+            ->put(
+                route('admin.akademik.kelas-kuliah.update', $kelas),
+                $this->dataValid($mk, [
+                    'tahun_akademik_id' => $tahunLain->id,
+                ])
+            )
+            ->assertSessionHasErrors('mata_kuliah_id');
+
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+            'tahun_akademik_id' => $this->ganjil->id,
+        ]);
     }
 
     // ---------- Hapus ----------
@@ -283,7 +393,9 @@ class KelasKuliahTest extends TestCase
             ->delete(route('admin.akademik.kelas-kuliah.destroy', $kelas))
             ->assertRedirect(route('admin.akademik.kelas-kuliah.index'));
 
-        $this->assertDatabaseMissing('kelas_kuliah', ['id' => $kelas->id]);
+        $this->assertDatabaseMissing('kelas_kuliah', [
+            'id' => $kelas->id,
+        ]);
     }
 
     public function test_kelas_yang_sudah_dipilih_mahasiswa_tidak_dapat_dihapus(): void
@@ -295,24 +407,46 @@ class KelasKuliahTest extends TestCase
             ->delete(route('admin.akademik.kelas-kuliah.destroy', $kelas))
             ->assertSessionHas('danger');
 
-        $this->assertDatabaseHas('kelas_kuliah', ['id' => $kelas->id]);
+        $this->assertDatabaseHas('kelas_kuliah', [
+            'id' => $kelas->id,
+        ]);
     }
 
     // ---------- Pencarian dan filter ----------
 
     public function test_pencarian_dan_filter_kelas(): void
     {
-        $this->buatKelas($this->buatMataKuliah(['kode_mk' => 'IF101', 'nama_mk' => 'Mata Kuliah Satu']), $this->ganjil, 'A');
-        $this->buatKelas($this->buatMataKuliah(['kode_mk' => 'IF103', 'nama_mk' => 'Mata Kuliah Tiga', 'semester' => 3]), $this->ganjil, 'B');
+        $this->buatKelas(
+            $this->buatMataKuliah([
+                'kode_mk' => 'IF101',
+                'nama_mk' => 'Mata Kuliah Satu',
+            ]),
+            $this->ganjil,
+            'A'
+        );
+
+        $this->buatKelas(
+            $this->buatMataKuliah([
+                'kode_mk' => 'IF103',
+                'nama_mk' => 'Mata Kuliah Tiga',
+                'semester' => 3,
+            ]),
+            $this->ganjil,
+            'B'
+        );
 
         $this->actingAs($this->admin);
 
-        $this->get(route('admin.akademik.kelas-kuliah.index', ['cari' => 'Tiga']))
+        $this->get(route('admin.akademik.kelas-kuliah.index', [
+            'cari' => 'Tiga',
+        ]))
             ->assertOk()
             ->assertSee('Mata Kuliah Tiga')
             ->assertDontSee('Mata Kuliah Satu');
 
-        $this->get(route('admin.akademik.kelas-kuliah.index', ['nama_kelas' => 'A']))
+        $this->get(route('admin.akademik.kelas-kuliah.index', [
+            'nama_kelas' => 'A',
+        ]))
             ->assertOk()
             ->assertSee('Mata Kuliah Satu')
             ->assertDontSee('Mata Kuliah Tiga');

@@ -52,10 +52,16 @@ class JadwalKuliahRequest extends FormRequest
             }
 
             $kelas = KelasKuliah::find($this->integer('kelas_kuliah_id'));
+
+            if (!$kelas) {
+                return;
+            }
+
             $mulai = Carbon::createFromFormat('H:i', $this->input('jam_mulai'))->format('H:i:s');
             $selesai = Carbon::createFromFormat('H:i', $this->input('jam_selesai'))->format('H:i:s');
             $ruangan = mb_strtolower($this->input('ruangan'));
             $dosenId = $this->integer('dosen_id');
+            $kelasId = (int) $kelas->id;
             $self = $this->route('jadwalKuliah')?->id;
 
             $beririsan = JadwalKuliah::query()
@@ -77,7 +83,7 @@ class JadwalKuliahRequest extends FormRequest
                     $lain->ruangan,
                 );
 
-                if ($lain->kelas_kuliah_id === $kelas->id) {
+                if ((int) $lain->kelas_kuliah_id === $kelasId) {
                     $validator->errors()->add('jam_mulai', "Kelas ini sudah memiliki jadwal pada jam tersebut: {$keterangan}.");
                 }
 
@@ -85,7 +91,7 @@ class JadwalKuliahRequest extends FormRequest
                     $validator->errors()->add('ruangan', "Ruangan sudah dipakai pada jam tersebut oleh {$keterangan}.");
                 }
 
-                if ($lain->dosen_id === $dosenId) {
+                if ((int) $lain->dosen_id === $dosenId) {
                     $validator->errors()->add('dosen_id', "Dosen sudah mengajar pada jam tersebut: {$keterangan}.");
                 }
             }

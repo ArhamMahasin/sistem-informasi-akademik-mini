@@ -43,7 +43,10 @@ class JadwalKuliahTest extends TestCase
         $this->withoutVite();
 
         $this->admin = $this->buatUser('admin');
-        $this->prodi = ProgramStudi::create(['kode_prodi' => 'IF', 'nama_prodi' => 'Teknik Informatika']);
+        $this->prodi = ProgramStudi::create([
+            'kode_prodi' => 'IF',
+            'nama_prodi' => 'Teknik Informatika',
+        ]);
 
         $this->ganjil = $this->buatTahunAkademik('Ganjil');
         $this->genap = $this->buatTahunAkademik('Genap');
@@ -66,13 +69,19 @@ class JadwalKuliahTest extends TestCase
         ]);
     }
 
-    private function buatTahunAkademik(string $semester): TahunAkademik
-    {
+    private function buatTahunAkademik(
+        string $semester,
+        string $tahunAkademik = '2026/2027'
+    ): TahunAkademik {
         return TahunAkademik::create([
-            'tahun_akademik' => '2026/2027',
+            'tahun_akademik' => $tahunAkademik,
             'semester' => $semester,
-            'tanggal_mulai' => '2026-09-01',
-            'tanggal_selesai' => '2027-01-31',
+            'tanggal_mulai' => $semester === 'Ganjil'
+                ? substr($tahunAkademik, 0, 4).'-09-01'
+                : substr($tahunAkademik, 0, 4).'-02-01',
+            'tanggal_selesai' => $semester === 'Ganjil'
+                ? ((int) substr($tahunAkademik, 0, 4) + 1).'-01-31'
+                : substr($tahunAkademik, 5, 4).'-07-31',
         ]);
     }
 
@@ -207,8 +216,11 @@ class JadwalKuliahTest extends TestCase
     {
         $this->buatJadwalAcuan();
 
-        $this->kirim($this->dataBaru(['ruangan' => 'lab 1', 'jam_mulai' => '09:00', 'jam_selesai' => '11:00']))
-            ->assertSessionHasErrors('ruangan');
+        $this->kirim($this->dataBaru([
+            'ruangan' => 'lab 1',
+            'jam_mulai' => '09:00',
+            'jam_selesai' => '11:00',
+        ]))->assertSessionHasErrors('ruangan');
 
         $this->assertDatabaseCount('jadwal_kuliah', 1);
     }
@@ -217,8 +229,11 @@ class JadwalKuliahTest extends TestCase
     {
         $this->buatJadwalAcuan();
 
-        $this->kirim($this->dataBaru(['dosen_id' => $this->dosen1->id, 'jam_mulai' => '07:00', 'jam_selesai' => '08:30']))
-            ->assertSessionHasErrors('dosen_id');
+        $this->kirim($this->dataBaru([
+            'dosen_id' => $this->dosen1->id,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '08:30',
+        ]))->assertSessionHasErrors('dosen_id');
 
         $this->assertDatabaseCount('jadwal_kuliah', 1);
     }
@@ -240,8 +255,11 @@ class JadwalKuliahTest extends TestCase
     {
         $this->buatJadwalAcuan();
 
-        $this->kirim($this->dataBaru(['ruangan' => 'Lab 1', 'jam_mulai' => '08:30', 'jam_selesai' => '09:30']))
-            ->assertSessionHasErrors('ruangan');
+        $this->kirim($this->dataBaru([
+            'ruangan' => 'Lab 1',
+            'jam_mulai' => '08:30',
+            'jam_selesai' => '09:30',
+        ]))->assertSessionHasErrors('ruangan');
     }
 
     public function test_jadwal_berurutan_tidak_dianggap_bentrok(): void
@@ -294,11 +312,24 @@ class JadwalKuliahTest extends TestCase
     {
         $this->buatJadwalAcuan();
 
-        $mkGenap = $this->buatMataKuliah('IF102', 'Struktur Data', 2);
-        $kelasGenap = $this->buatKelas($mkGenap, $this->genap);
+        $tahunBerikutnya = $this->buatTahunAkademik(
+            'Ganjil',
+            '2027/2028'
+        );
+
+        $mkBerikutnya = $this->buatMataKuliah(
+            'IF104',
+            'Pemrograman Lanjut',
+            1
+        );
+
+        $kelasBerikutnya = $this->buatKelas(
+            $mkBerikutnya,
+            $tahunBerikutnya
+        );
 
         $this->kirim($this->dataBaru([
-            'kelas_kuliah_id' => $kelasGenap->id,
+            'kelas_kuliah_id' => $kelasBerikutnya->id,
             'dosen_id' => $this->dosen1->id,
             'ruangan' => 'Lab 1',
         ]))->assertSessionHasNoErrors();
@@ -324,12 +355,16 @@ class JadwalKuliahTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('admin.akademik.jadwal-kuliah.index'));
 
-        $this->assertDatabaseHas('jadwal_kuliah', ['id' => $jadwal->id, 'jam_mulai' => '08:30:00']);
+        $this->assertDatabaseHas('jadwal_kuliah', [
+            'id' => $jadwal->id,
+            'jam_mulai' => '08:30:00',
+        ]);
     }
 
     public function test_perubahan_yang_menimbulkan_bentrok_ditolak(): void
     {
         $this->buatJadwalAcuan();
+
         $lain = JadwalKuliah::create([
             'kelas_kuliah_id' => $this->kelasB->id,
             'dosen_id' => $this->dosen2->id,
@@ -348,7 +383,10 @@ class JadwalKuliahTest extends TestCase
             ]))
             ->assertSessionHasErrors('ruangan');
 
-        $this->assertDatabaseHas('jadwal_kuliah', ['id' => $lain->id, 'hari' => 'Selasa']);
+        $this->assertDatabaseHas('jadwal_kuliah', [
+            'id' => $lain->id,
+            'hari' => 'Selasa',
+        ]);
     }
 
     // ---------- Hapus ----------
@@ -361,7 +399,9 @@ class JadwalKuliahTest extends TestCase
             ->delete(route('admin.akademik.jadwal-kuliah.destroy', $jadwal))
             ->assertRedirect(route('admin.akademik.jadwal-kuliah.index'));
 
-        $this->assertDatabaseMissing('jadwal_kuliah', ['id' => $jadwal->id]);
+        $this->assertDatabaseMissing('jadwal_kuliah', [
+            'id' => $jadwal->id,
+        ]);
     }
 
     public function test_menghapus_kelas_ikut_menghapus_jadwalnya(): void
@@ -372,7 +412,9 @@ class JadwalKuliahTest extends TestCase
             ->delete(route('admin.akademik.kelas-kuliah.destroy', $this->kelasA))
             ->assertRedirect(route('admin.akademik.kelas-kuliah.index'));
 
-        $this->assertDatabaseMissing('jadwal_kuliah', ['id' => $jadwal->id]);
+        $this->assertDatabaseMissing('jadwal_kuliah', [
+            'id' => $jadwal->id,
+        ]);
     }
 
     // ---------- Pencarian dan filter ----------
@@ -380,6 +422,7 @@ class JadwalKuliahTest extends TestCase
     public function test_pencarian_dan_filter_jadwal(): void
     {
         $this->buatJadwalAcuan();
+
         JadwalKuliah::create([
             'kelas_kuliah_id' => $this->kelasB->id,
             'dosen_id' => $this->dosen2->id,
@@ -391,12 +434,16 @@ class JadwalKuliahTest extends TestCase
 
         $this->actingAs($this->admin);
 
-        $this->get(route('admin.akademik.jadwal-kuliah.index', ['hari' => 'Rabu']))
+        $this->get(route('admin.akademik.jadwal-kuliah.index', [
+            'hari' => 'Rabu',
+        ]))
             ->assertOk()
             ->assertSee('Matematika Diskrit')
             ->assertDontSee('Algoritma dan Pemrograman');
 
-        $this->get(route('admin.akademik.jadwal-kuliah.index', ['cari' => 'Dosen Satu']))
+        $this->get(route('admin.akademik.jadwal-kuliah.index', [
+            'cari' => 'Dosen Satu',
+        ]))
             ->assertOk()
             ->assertSee('Algoritma dan Pemrograman')
             ->assertDontSee('Matematika Diskrit');
@@ -405,9 +452,14 @@ class JadwalKuliahTest extends TestCase
     public function test_jadwal_diurutkan_berdasarkan_hari_lalu_jam(): void
     {
         JadwalKuliah::create([
-            'kelas_kuliah_id' => $this->kelasB->id, 'dosen_id' => $this->dosen2->id,
-            'hari' => 'Rabu', 'jam_mulai' => '08:00:00', 'jam_selesai' => '09:00:00', 'ruangan' => 'R Rabu',
+            'kelas_kuliah_id' => $this->kelasB->id,
+            'dosen_id' => $this->dosen2->id,
+            'hari' => 'Rabu',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '09:00:00',
+            'ruangan' => 'R Rabu',
         ]);
+
         $this->buatJadwalAcuan(['ruangan' => 'R Senin']);
 
         $this->actingAs($this->admin)

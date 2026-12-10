@@ -102,6 +102,8 @@ class KelasKuliahController extends Controller
     {
         return [
             'kelasKuliah' => $kelas,
+            'kelasSudahDipilih' => $kelas->exists && $kelas->detailKrs()->exists(),
+            'jumlahMahasiswaTerdaftar' => $kelas->exists ? $kelas->detailKrs()->count() : 0,
             'daftarMataKuliah' => MataKuliah::orderBy('semester')->orderBy('kode_mk')->get(),
             'daftarTahunAkademik' => $this->daftarTahunAkademik(),
         ];

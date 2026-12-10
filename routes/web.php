@@ -92,3 +92,6 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/akademik', [AkademikController::class, 'index'])
             ->name('akademik.index');
     });
+
+// Admin — Pengaturan Akademik (Anggota 4)
+require __DIR__.'/admin-pengaturan.php';

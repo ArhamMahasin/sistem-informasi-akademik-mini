@@ -92,3 +92,6 @@ Route::middleware(['auth', 'role:mahasiswa'])
         Route::get('/akademik', [AkademikController::class, 'index'])
             ->name('akademik.index');
     });
+
+// Admin — Data Akademik
+require __DIR__.'/admin-akademik.php';

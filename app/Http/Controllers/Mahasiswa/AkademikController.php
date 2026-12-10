@@ -101,12 +101,12 @@ class AkademikController extends Controller
             )
         );
 
-        // SKS lulus hanya menghitung nilai terbaru A, B, atau C.
+        // SKS lulus menghitung nilai terbaru A, B, C, atau D.
         $totalSksLulus = $nilaiTerbaru
             ->filter(
                 fn ($detail) => in_array(
                     $detail->nilai?->nilai_huruf,
-                    ['A', 'B', 'C'],
+                    ['A', 'B', 'C', 'D'],
                     true
                 )
             )

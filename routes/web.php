@@ -7,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Dosen\DosenController;
 
 // Landing Page
 Route::get('/', function () {
@@ -48,6 +49,8 @@ Route::get('/components-test', function (Request $request) {
     return view('showcase.components', compact('paginator'));
 });
 
+
+
 // Authentication
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -71,6 +74,7 @@ Route::middleware(['auth', 'role:admin'])
             ->name('dashboard');
     });
 
+
 // Dosen Dashboard
 Route::middleware(['auth', 'role:dosen'])
     ->prefix('dosen')
@@ -78,7 +82,32 @@ Route::middleware(['auth', 'role:dosen'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dosen'])
             ->name('dashboard');
+
+        Route::get('/kelas', [DosenController::class, 'kelas'])
+            ->name('kelas.index');
+
+        Route::get('/jadwal', [DosenController::class, 'jadwal'])
+            ->name('jadwal.index');
+
+        Route::get('/kelas/{kelas}/mahasiswa', [DosenController::class, 'mahasiswa'])
+            ->name('kelas.mahasiswa');
+
+        Route::get('/kelas/{kelas}/nilai', [DosenController::class, 'nilai'])
+            ->name('kelas.nilai');
+
+        Route::post('/kelas/{kelas}/nilai', [DosenController::class, 'simpanNilai'])
+            ->name('kelas.nilai.simpan');
+
+        Route::get('/rekap-nilai', [DosenController::class, 'rekap'])
+            ->name('rekap.index');
+
+        Route::get('/kelas/{kelas}/rekap-nilai', [DosenController::class, 'rekapKelas'])
+            ->name('rekap.kelas');
+
+        Route::get('/riwayat-nilai', [DosenController::class, 'riwayat'])
+            ->name('riwayat.index');
     });
+
 
 // Mahasiswa Dashboard
 Route::middleware(['auth', 'role:mahasiswa'])

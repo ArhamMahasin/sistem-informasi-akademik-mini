@@ -1,10 +1,9 @@
-
 <aside class="sidebar" id="sidebar">
 
     <style>
         .sidebar {
-            width: 280px;
-            min-width: 280px;
+            width: 260px;
+            min-width: 260px;
             min-height: 100vh;
             height: 100vh;
             display: flex;
@@ -225,21 +224,15 @@
                 </a>
 
                 <a href="{{ route('dosen.kelas.index') }}"
-                   class="sidebar-link {{ request()->routeIs('dosen.kelas.index') || request()->routeIs('dosen.kelas.mahasiswa') ? 'active' : '' }}">
+                   class="sidebar-link {{ request()->routeIs('dosen.kelas.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">▦</span>
-                    <span>Kelas yang Diampu</span>
+                    <span>Kelas &amp; Input Nilai</span>
                 </a>
 
                 <a href="{{ route('dosen.jadwal.index') }}"
                    class="sidebar-link {{ request()->routeIs('dosen.jadwal.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">◷</span>
                     <span>Jadwal Mengajar</span>
-                </a>
-
-                <a href="{{ route('dosen.kelas.index') }}"
-                   class="sidebar-link {{ request()->routeIs('dosen.kelas.nilai*') ? 'active' : '' }}">
-                    <span class="sidebar-icon">✎</span>
-                    <span>Input dan Ubah Nilai</span>
                 </a>
 
                 <a href="{{ route('dosen.rekap.index') }}"
@@ -250,7 +243,7 @@
 
                 <a href="{{ route('dosen.riwayat.index') }}"
                    class="sidebar-link {{ request()->routeIs('dosen.riwayat.*') ? 'active' : '' }}">
-                    <span class="sidebar-icon">↺</span>
+                    <span class="sidebar-icon">↻</span>
                     <span>Riwayat Nilai</span>
                 </a>
 

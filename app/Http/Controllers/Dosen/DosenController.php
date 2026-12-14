@@ -8,6 +8,7 @@ use App\Models\JadwalKuliah;
 use App\Models\Mahasiswa;
 use App\Models\DetailKrs;
 use App\Models\Nilai;
+use App\Models\RiwayatNilai;
 use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -64,8 +65,17 @@ class DosenController extends Controller
     public function kelas(): View
     {
         $kelas = $this->kelasDosen()
+            ->whereHas('tahunAkademik', function ($query) {
+                $query->where('status_aktif', true);
+            })
             ->with(['mataKuliah', 'tahunAkademik', 'jadwalKuliah'])
-            ->withCount('detailKrs')
+            ->withCount([
+                'detailKrs as jumlah_mahasiswa' => function ($query) {
+                    $query->whereHas('krs', function ($krs) {
+                        $krs->where('status', 'disimpan');
+                    });
+                },
+            ])
             ->orderBy('id')
             ->paginate(10);
 
@@ -76,6 +86,9 @@ class DosenController extends Controller
     {
         $jadwal = JadwalKuliah::query()
             ->where('dosen_id', $this->dosen()->id)
+            ->whereHas('kelasKuliah.tahunAkademik', function ($query) {
+                $query->where('status_aktif', true);
+            })
             ->with(['kelasKuliah.mataKuliah', 'kelasKuliah.tahunAkademik'])
             ->orderByRaw("FIELD(hari, 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu')")
             ->orderBy('jam_mulai')
@@ -153,7 +166,9 @@ class DosenController extends Controller
             ->map(fn ($id) => (string) $id)
             ->all();
 
-        DB::transaction(function () use ($validated, $detailIds) {
+        $dosenId = $this->dosen()->id;
+
+        DB::transaction(function () use ($validated, $detailIds, $dosenId) {
             foreach ($validated['nilai'] as $detailId => $komponen) {
                 if (!in_array((string) $detailId, $detailIds, true)) {
                     abort(403, 'Data mahasiswa tidak sesuai dengan kelas ini.');
@@ -166,17 +181,112 @@ class DosenController extends Controller
                     ($komponen['nilai_uas'] * 0.30) +
                     ($komponen['nilai_praktikum'] * 0.15);
 
-                Nilai::updateOrCreate(
-                    ['detail_krs_id' => $detailId],
-                    [
-                        'nilai_kehadiran' => $komponen['nilai_kehadiran'],
-                        'nilai_tugas' => $komponen['nilai_tugas'],
-                        'nilai_uts' => $komponen['nilai_uts'],
-                        'nilai_uas' => $komponen['nilai_uas'],
-                        'nilai_praktikum' => $komponen['nilai_praktikum'],
-                        'nilai_akhir' => round($akhir, 2),
-                    ]
-                );
+                $nilaiBaru = [
+                    'nilai_kehadiran' => $komponen['nilai_kehadiran'],
+                    'nilai_tugas' => $komponen['nilai_tugas'],
+                    'nilai_uts' => $komponen['nilai_uts'],
+                    'nilai_uas' => $komponen['nilai_uas'],
+                    'nilai_praktikum' => $komponen['nilai_praktikum'],
+                    'nilai_akhir' => round($akhir, 2),
+                ];
+
+                $nilai = Nilai::where('detail_krs_id', $detailId)
+                    ->lockForUpdate()
+                    ->first();
+
+                // Input pertama tidak dicatat sebagai perubahan.
+                if (!$nilai) {
+                    Nilai::create(array_merge(
+                        ['detail_krs_id' => $detailId],
+                        $nilaiBaru
+                    ));
+
+                    continue;
+                }
+
+                $kolomNilai = [
+                    'nilai_kehadiran',
+                    'nilai_tugas',
+                    'nilai_uts',
+                    'nilai_uas',
+                    'nilai_praktikum',
+                    'nilai_akhir',
+                    'nilai_huruf',
+                    'bobot',
+                ];
+
+                $nilaiLama = [];
+
+                foreach ($kolomNilai as $kolom) {
+                    $nilaiLama[$kolom] = $nilai->getAttribute($kolom);
+                }
+
+                // Pertahankan nilai huruf dan bobot yang sudah ada.
+                $nilaiBaru['nilai_huruf'] = $nilaiLama['nilai_huruf'];
+                $nilaiBaru['bobot'] = $nilaiLama['bobot'];
+
+                // Periksa apakah benar-benar ada perubahan.
+                $adaPerubahan = false;
+
+                foreach ($kolomNilai as $kolom) {
+                    $lama = $nilaiLama[$kolom];
+                    $baru = $nilaiBaru[$kolom];
+
+                    if ($lama === null && $baru === null) {
+                        continue;
+                    }
+
+                    if ($lama === null || $baru === null) {
+                        $adaPerubahan = true;
+                        break;
+                    }
+
+                    if (is_numeric($lama) && is_numeric($baru)) {
+                        if (round((float) $lama, 2) !== round((float) $baru, 2)) {
+                            $adaPerubahan = true;
+                            break;
+                        }
+                    } elseif ((string) $lama !== (string) $baru) {
+                        $adaPerubahan = true;
+                        break;
+                    }
+                }
+
+                // Catat perubahan beserta snapshot identitas.
+                if ($adaPerubahan) {
+                    $detail = DetailKrs::with([
+                        'krs.mahasiswa',
+                        'kelasKuliah.mataKuliah',
+                        'kelasKuliah.tahunAkademik',
+                    ])->findOrFail($detailId);
+
+                    $mahasiswa = $detail->krs->mahasiswa;
+                    $kelasKuliah = $detail->kelasKuliah;
+                    $mataKuliah = $kelasKuliah->mataKuliah;
+                    $tahunAkademik = $kelasKuliah->tahunAkademik;
+
+                    $riwayat = [
+                        'nilai_id' => $nilai->id,
+                        'dosen_id' => $dosenId,
+
+                        'nim' => $mahasiswa->nim,
+                        'nama_mahasiswa' => $mahasiswa->nama,
+                        'kode_mk' => $mataKuliah->kode_mk,
+                        'nama_mk' => $mataKuliah->nama_mk,
+                        'nama_kelas' => $kelasKuliah->nama_kelas,
+                        'tahun_akademik' => $tahunAkademik->tahun_akademik,
+                        'semester' => $tahunAkademik->semester,
+                    ];
+
+                    foreach ($kolomNilai as $kolom) {
+                        $riwayat[$kolom . '_lama'] = $nilaiLama[$kolom];
+                        $riwayat[$kolom . '_baru'] = $nilaiBaru[$kolom];
+                    }
+
+                    RiwayatNilai::create($riwayat);
+                }
+
+                $nilai->update($nilaiBaru);
             }
         });
 
@@ -216,22 +326,15 @@ class DosenController extends Controller
     }
 
     public function riwayat(): View
-    {
-        $detailKrs = DetailKrs::query()
-            ->whereHas('kelasKuliah.jadwalKuliah', function ($query) {
-                $query->where('dosen_id', $this->dosen()->id);
-            })
-            ->whereHas('krs', fn ($query) => $query->where('status', 'disimpan'))
-            ->whereHas('nilai')
-            ->with([
-                'krs.mahasiswa',
-                'kelasKuliah.mataKuliah',
-                'kelasKuliah.tahunAkademik',
-                'nilai',
-            ])
-            ->latest('updated_at')
-            ->paginate(15);
+{
+    $dosenId = $this->dosen()->id;
 
-        return view('dosen.riwayat.index', compact('detailKrs'));
-    }
+    $riwayatNilai = RiwayatNilai::query()
+        ->where('dosen_id', $dosenId)
+        ->with('dosen')
+        ->latest()
+        ->paginate(15);
+
+    return view('dosen.riwayat.index', compact('riwayatNilai'));
+}
 }

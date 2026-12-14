@@ -76,7 +76,7 @@
                             </td>
 
                             <td>
-                                {{ $item->detail_krs_count }}
+                                {{ $item->jumlah_mahasiswa }}
                             </td>
 
                             <td>

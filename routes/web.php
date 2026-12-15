@@ -1,33 +1,41 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dosen\DosenController;
 use App\Http\Controllers\Mahasiswa\AkademikController;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Route;
 
-// Landing Page
+// Landing Page.
+// Pengguna yang sudah login diarahkan ke dashboard sesuai role.
 Route::get('/', function () {
+    if (auth()->check()) {
+        return match (auth()->user()->role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'dosen' => redirect()->route('dosen.dashboard'),
+            'mahasiswa' => redirect()->route('mahasiswa.dashboard'),
+            default => abort(403),
+        };
+    }
+
     return view('landing.index');
 });
 
-// UI Showcase
+// UI Showcase.
 Route::get('/ui-showcase', function () {
     return view('showcase.design-system');
 });
 
-// Master Layout Test
+// Master Layout Test.
 Route::get('/layout-test', function () {
     return view('showcase.layout-test');
 });
 
-// Components Showcase
+// Components Showcase.
 Route::get('/components-test', function (Request $request) {
-
-    // Data ilustrasi untuk pengujian pagination
     $items = collect(range(1, 30))
         ->map(fn ($number) => ['id' => $number])
         ->all();
@@ -49,7 +57,7 @@ Route::get('/components-test', function (Request $request) {
     return view('showcase.components', compact('paginator'));
 });
 
-// Authentication
+// Autentikasi.
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
@@ -58,24 +66,38 @@ Route::middleware('guest')->group(function () {
         ->name('login.process');
 });
 
-// Logout
+// Logout.
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Admin Dashboard
-Route::middleware(['auth', 'role:admin'])
-    ->prefix('admin')
+// Dashboard dan Manajemen Admin.
+Route::prefix('admin')
     ->name('admin.')
+    ->middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])
             ->name('dashboard');
+
+        // Profil akun yang sedang login.
+        Route::get('/users/profile', [UserController::class, 'profile'])
+            ->name('users.profile');
+
+        Route::put('/users/profile', [UserController::class, 'updateProfile'])
+            ->name('users.profile.update');
+
+        // Manajemen akun pengguna.
+        Route::resource('users', UserController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+
+        Route::patch('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+            ->name('users.reset-password');
     });
 
-// Dosen Dashboard
-Route::middleware(['auth', 'role:dosen'])
-    ->prefix('dosen')
+// Dashboard dan Modul Dosen.
+Route::prefix('dosen')
     ->name('dosen.')
+    ->middleware(['auth', 'role:dosen'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dosen'])
             ->name('dashboard');
@@ -105,10 +127,10 @@ Route::middleware(['auth', 'role:dosen'])
             ->name('riwayat.index');
     });
 
-// Mahasiswa Dashboard
-Route::middleware(['auth', 'role:mahasiswa'])
-    ->prefix('mahasiswa')
+// Dashboard dan Modul Akademik Mahasiswa.
+Route::prefix('mahasiswa')
     ->name('mahasiswa.')
+    ->middleware(['auth', 'role:mahasiswa'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
@@ -117,5 +139,5 @@ Route::middleware(['auth', 'role:mahasiswa'])
             ->name('akademik.index');
     });
 
-// Admin — Data Akademik
+// Admin — Data Akademik.
 require __DIR__.'/admin-akademik.php';

@@ -1,3 +1,4 @@
+
 <aside class="sidebar" id="sidebar">
 
     <style>
@@ -255,6 +256,12 @@
                    class="sidebar-link {{ request()->routeIs('mahasiswa.dashboard') ? 'active' : '' }}">
                     <span class="sidebar-icon">⌂</span>
                     <span>Dashboard</span>
+                </a>
+
+                <a href="{{ route('mahasiswa.akademik.index') }}"
+                   class="sidebar-link {{ request()->routeIs('mahasiswa.akademik.*') ? 'active' : '' }}">
+                    <span class="sidebar-icon">▦</span>
+                    <span>Informasi Akademik</span>
                 </a>
 
                 <div class="sidebar-link disabled">

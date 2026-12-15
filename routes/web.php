@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dosen\DosenController;
+use App\Http\Controllers\Mahasiswa\AkademikController;
 
 // Landing Page
 Route::get('/', function () {
@@ -49,8 +49,6 @@ Route::get('/components-test', function (Request $request) {
     return view('showcase.components', compact('paginator'));
 });
 
-
-
 // Authentication
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -73,7 +71,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', [DashboardController::class, 'admin'])
             ->name('dashboard');
     });
-
 
 // Dosen Dashboard
 Route::middleware(['auth', 'role:dosen'])
@@ -108,7 +105,6 @@ Route::middleware(['auth', 'role:dosen'])
             ->name('riwayat.index');
     });
 
-
 // Mahasiswa Dashboard
 Route::middleware(['auth', 'role:mahasiswa'])
     ->prefix('mahasiswa')
@@ -116,4 +112,7 @@ Route::middleware(['auth', 'role:mahasiswa'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
+
+        Route::get('/akademik', [AkademikController::class, 'index'])
+            ->name('akademik.index');
     });

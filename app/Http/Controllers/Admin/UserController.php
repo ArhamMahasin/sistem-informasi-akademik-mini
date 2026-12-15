@@ -21,6 +21,7 @@ class UserController extends Controller
 
             $query->where(function ($q) use ($search) {
                 $q->where('username', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
@@ -126,7 +127,7 @@ class UserController extends Controller
      */
     public function resetPassword(Request $request, User $user)
     {
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('resetPassword', [
             'password' => [
                 'required',
                 'string',

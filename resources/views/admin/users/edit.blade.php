@@ -141,12 +141,12 @@
                         type="password"
                         name="password"
                         id="reset_password"
-                        class="form-control @error('password') is-invalid @enderror"
+                        class="form-control @error('password', 'resetPassword') is-invalid @enderror"
                         minlength="8"
                         required
                     >
 
-                    @error('password')
+                    @error('password', 'resetPassword')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>

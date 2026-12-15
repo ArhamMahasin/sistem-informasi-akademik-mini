@@ -1,95 +1,178 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Pengguna - Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4" style="max-width: 640px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">Edit Data Pengguna</h3>
-        <a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-outline-secondary">Kembali</a>
+@extends('layouts.app')
+
+@section('title', 'Edit Akun Pengguna')
+
+@section('sidebar-menu')
+    <div class="mb-3">
+        <small class="text-secondary fw-semibold">MENU ADMIN</small>
     </div>
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
+    <a href="{{ route('admin.dashboard') }}"
+        class="btn {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Dashboard
+    </a>
+
+    <a href="{{ route('admin.users.index') }}"
+        class="btn {{ request()->routeIs('admin.users.*') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Akun Pengguna
+    </a>
+@endsection
+
+@section('content')
+<div class="container-fluid px-0">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Edit Akun Pengguna</h2>
+        <p class="text-muted mb-0">
+            Perbarui kredensial akun tanpa mengubah identitas akademik.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4" style="max-width: 640px;">
+        <div class="card-body p-4">
             <form action="{{ route('admin.users.update', $user) }}" method="POST">
                 @csrf
                 @method('PUT')
 
                 <div class="mb-3">
-                    <label class="form-label">Peran (Role)</label>
-                    <select name="role" class="form-select @error('role') is-invalid @enderror" required>
-                        <option value="mahasiswa" @selected(old('role', $user->role) === 'mahasiswa')>Mahasiswa</option>
-                        <option value="dosen" @selected(old('role', $user->role) === 'dosen')>Dosen</option>
-                        <option value="admin" @selected(old('role', $user->role) === 'admin')>Admin</option>
-                    </select>
-                    @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="username" class="form-label fw-semibold">
+                        Username
+                    </label>
+
+                    <input
+                        type="text"
+                        name="username"
+                        id="username"
+                        value="{{ old('username', $user->username) }}"
+                        class="form-control @error('username') is-invalid @enderror"
+                        maxlength="255"
+                        required
+                    >
+
+                    @error('username')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">NIM / NIP / NIDN</label>
-                    <input type="text" name="identifier" value="{{ old('identifier', $user->identifier) }}" class="form-control @error('identifier') is-invalid @enderror">
-                    @error('identifier')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="email" class="form-label fw-semibold">
+                        Email <span class="text-muted fw-normal">(opsional)</span>
+                    </label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        id="email"
+                        value="{{ old('email', $user->email) }}"
+                        class="form-control @error('email') is-invalid @enderror"
+                    >
+
+                    @error('email')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Nama Lengkap</label>
-                    <input type="text" name="name" value="{{ old('name', $user->name) }}" class="form-control @error('name') is-invalid @enderror" required>
-                    @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label class="form-label fw-semibold">Peran Akun</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        value="{{ ucfirst($user->role) }}"
+                        disabled
+                    >
+                    <small class="text-muted">
+                        Peran akun tidak dapat diubah melalui halaman ini.
+                    </small>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control @error('email') is-invalid @enderror" required>
-                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold">
+                        Password Baru
+                    </label>
 
-                <div class="mb-3">
-                    <label class="form-label">Password Baru <small class="text-muted">(kosongkan jika tidak diubah)</small></label>
-                    <input type="password" name="password" class="form-control @error('password') is-invalid @enderror">
-                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
+                    <input
+                        type="password"
+                        name="password"
+                        id="password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        placeholder="Kosongkan jika tidak ingin mengubah password"
+                    >
 
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active" @checked(old('is_active', $user->is_active))>
-                    <label class="form-check-label" for="is_active">Akun Aktif</label>
+                    @error('password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+
+                    <small class="text-muted">Minimal 8 karakter jika diisi.</small>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary">Batal</a>
-                    <button type="submit" class="btn btn-primary">Perbarui</button>
+                    <a href="{{ route('admin.users.index') }}"
+                       class="btn btn-outline-secondary">
+                        Batal
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        Simpan Perubahan
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="card shadow-sm border-warning">
-        <div class="card-header bg-warning-subtle fw-semibold">Reset Password Pengguna</div>
-        <div class="card-body">
-            <form action="{{ route('admin.users.reset-password', $user) }}" method="POST">
+    <div class="card border-0 shadow-sm border-start border-warning border-3" style="max-width: 640px;">
+        <div class="card-body p-4">
+            <h5 class="fw-semibold mb-1">Reset Password</h5>
+            <p class="text-muted small mb-3">
+                Gunakan bagian ini untuk menetapkan password baru secara langsung.
+            </p>
+
+            <form
+                action="{{ route('admin.users.reset-password', $user) }}"
+                method="POST"
+            >
                 @csrf
                 @method('PATCH')
 
                 <div class="mb-3">
-                    <label class="form-label">Password Baru (min. 8 karakter)</label>
-                    <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" required>
-                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="reset_password" class="form-label fw-semibold">
+                        Password Baru
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        id="reset_password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        minlength="8"
+                        required
+                    >
+
+                    @error('password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Konfirmasi Password Baru</label>
-                    <input type="password" name="password_confirmation" class="form-control" required>
+                    <label for="password_confirmation" class="form-label fw-semibold">
+                        Konfirmasi Password Baru
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password_confirmation"
+                        id="password_confirmation"
+                        class="form-control"
+                        minlength="8"
+                        required
+                    >
                 </div>
 
                 <div class="d-flex justify-content-end">
-                    <button type="submit" class="btn btn-warning">Reset Password</button>
+                    <button type="submit" class="btn btn-warning">
+                        Reset Password
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-</body>
-</html>
+@endsection

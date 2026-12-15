@@ -13,28 +13,60 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Password default untuk akun pengujian.
      */
-    protected static ?string $password;
+    protected static ?string $password = null;
 
     /**
-     * Define the model's default state.
+     * Define model's default state.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
+            'username' => fake()->unique()->userName(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'mahasiswa',
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Membuat akun Admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'admin',
+        ]);
+    }
+
+    /**
+     * Membuat akun Dosen.
+     */
+    public function dosen(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'dosen',
+        ]);
+    }
+
+    /**
+     * Membuat akun Mahasiswa.
+     */
+    public function mahasiswa(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'mahasiswa',
+        ]);
+    }
+
+    /**
+     * Indicate that the email address should be unverified.
      */
     public function unverified(): static
     {

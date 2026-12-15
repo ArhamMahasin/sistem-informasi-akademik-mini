@@ -1,16 +1,30 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil Pengguna - Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4" style="max-width: 640px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">Profil Pengguna</h3>
-        <a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-outline-secondary">Kembali ke Daftar</a>
+@extends('layouts.app')
+
+@section('title', 'Profil Pengguna')
+
+@section('sidebar-menu')
+    <div class="mb-3">
+        <small class="text-secondary fw-semibold">MENU ADMIN</small>
+    </div>
+
+    <a href="{{ route('admin.dashboard') }}"
+        class="btn {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Dashboard
+    </a>
+
+    <a href="{{ route('admin.users.index') }}"
+        class="btn {{ request()->routeIs('admin.users.*') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Akun Pengguna
+    </a>
+@endsection
+
+@section('content')
+<div class="container-fluid px-0">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Profil Pengguna</h2>
+        <p class="text-muted mb-0">
+            Kelola informasi akun dan kredensial login.
+        </p>
     </div>
 
     @if(session('success'))
@@ -20,50 +34,115 @@
         </div>
     @endif
 
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <div class="mb-2"><span class="text-muted">Peran:</span> <strong class="text-uppercase">{{ $user->role }}</strong></div>
-            <div class="mb-0"><span class="text-muted">Status Akun:</span> <strong>{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</strong></div>
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card border-0 shadow-sm mb-3" style="max-width: 640px;">
+        <div class="card-body p-4">
+            <h5 class="fw-semibold mb-3">Informasi Akun</h5>
+
+            <div class="mb-3">
+                <div class="text-muted small">Username</div>
+                <div class="fw-semibold">{{ $user->username }}</div>
+            </div>
+
+            <div class="mb-0">
+                <div class="text-muted small">Peran</div>
+                <span class="badge bg-primary text-uppercase">
+                    {{ $user->role }}
+                </span>
+            </div>
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <form action="{{ route('admin.users.profile.update', $user) }}" method="POST">
+    <div class="card border-0 shadow-sm" style="max-width: 640px;">
+        <div class="card-body p-4">
+            <h5 class="fw-semibold mb-3">Ubah Kredensial</h5>
+
+            <form action="{{ route('admin.users.profile.update') }}"
+                  method="POST">
                 @csrf
                 @method('PUT')
 
                 <div class="mb-3">
-                    <label class="form-label">NIM / NIP / NIDN</label>
-                    <input type="text" name="identifier" value="{{ old('identifier', $user->identifier) }}" class="form-control @error('identifier') is-invalid @enderror">
-                    @error('identifier')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="username" class="form-label fw-semibold">
+                        Username
+                    </label>
+
+                    <input
+                        type="text"
+                        name="username"
+                        id="username"
+                        value="{{ old('username', $user->username) }}"
+                        class="form-control @error('username') is-invalid @enderror"
+                        maxlength="255"
+                        required
+                    >
+
+                    @error('username')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Nama Lengkap</label>
-                    <input type="text" name="name" value="{{ old('name', $user->name) }}" class="form-control @error('name') is-invalid @enderror" required>
-                    @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="email" class="form-label fw-semibold">
+                        Email <span class="text-muted fw-normal">(opsional)</span>
+                    </label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        id="email"
+                        value="{{ old('email', $user->email) }}"
+                        class="form-control @error('email') is-invalid @enderror"
+                    >
+
+                    @error('email')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control @error('email') is-invalid @enderror" required>
-                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold">
+                        Password Baru
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        id="password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        placeholder="Kosongkan jika tidak ingin mengubah password"
+                    >
+
+                    @error('password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+
+                    <small class="text-muted">
+                        Minimal 8 karakter jika ingin mengganti password.
+                    </small>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Password Baru <small class="text-muted">(kosongkan jika tidak diubah)</small></label>
-                    <input type="password" name="password" class="form-control @error('password') is-invalid @enderror">
-                    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ route('admin.users.index') }}"
+                       class="btn btn-outline-secondary">
+                        Kembali
+                    </a>
 
-                <div class="d-flex justify-content-end">
-                    <button type="submit" class="btn btn-primary">Simpan Profil</button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan Profil
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+@endsection

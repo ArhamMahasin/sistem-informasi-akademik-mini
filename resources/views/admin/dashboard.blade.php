@@ -1,7 +1,22 @@
-
 @extends('layouts.app')
 
 @section('title', 'Dashboard Admin')
+
+@section('sidebar-menu')
+    <div class="mb-3">
+        <small class="text-secondary fw-semibold">MENU ADMIN</small>
+    </div>
+
+    <a href="{{ route('admin.dashboard') }}"
+        class="btn {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Dashboard
+    </a>
+
+    <a href="{{ route('admin.users.index') }}"
+        class="btn {{ request()->routeIs('admin.users.*') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
+        Akun Pengguna
+    </a>
+@endsection
 
 @section('content')
     <div class="mb-4">

@@ -3,9 +3,14 @@
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Dosen\DosenController;
+use App\Http\Controllers\Mahasiswa\AkademikController;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 
-// Halaman utama.
+// Landing Page.
+// Pengguna yang sudah login diarahkan ke dashboard sesuai role.
 Route::get('/', function () {
     if (auth()->check()) {
         return match (auth()->user()->role) {
@@ -16,7 +21,40 @@ Route::get('/', function () {
         };
     }
 
-    return redirect()->route('login');
+    return view('landing.index');
+});
+
+// UI Showcase.
+Route::get('/ui-showcase', function () {
+    return view('showcase.design-system');
+});
+
+// Master Layout Test.
+Route::get('/layout-test', function () {
+    return view('showcase.layout-test');
+});
+
+// Components Showcase.
+Route::get('/components-test', function (Request $request) {
+    $items = collect(range(1, 30))
+        ->map(fn ($number) => ['id' => $number])
+        ->all();
+
+    $page = LengthAwarePaginator::resolveCurrentPage();
+    $perPage = 10;
+
+    $paginator = new LengthAwarePaginator(
+        array_slice($items, ($page - 1) * $perPage, $perPage),
+        count($items),
+        $perPage,
+        $page,
+        [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]
+    );
+
+    return view('showcase.components', compact('paginator'));
 });
 
 // Autentikasi.
@@ -28,11 +66,12 @@ Route::middleware('guest')->group(function () {
         ->name('login.process');
 });
 
+// Logout.
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Dashboard Admin.
+// Dashboard dan Manajemen Admin.
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'role:admin'])
@@ -55,20 +94,50 @@ Route::prefix('admin')
             ->name('users.reset-password');
     });
 
-// Dashboard Dosen.
+// Dashboard dan Modul Dosen.
 Route::prefix('dosen')
     ->name('dosen.')
     ->middleware(['auth', 'role:dosen'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dosen'])
             ->name('dashboard');
+
+        Route::get('/kelas', [DosenController::class, 'kelas'])
+            ->name('kelas.index');
+
+        Route::get('/jadwal', [DosenController::class, 'jadwal'])
+            ->name('jadwal.index');
+
+        Route::get('/kelas/{kelas}/mahasiswa', [DosenController::class, 'mahasiswa'])
+            ->name('kelas.mahasiswa');
+
+        Route::get('/kelas/{kelas}/nilai', [DosenController::class, 'nilai'])
+            ->name('kelas.nilai');
+
+        Route::post('/kelas/{kelas}/nilai', [DosenController::class, 'simpanNilai'])
+            ->name('kelas.nilai.simpan');
+
+        Route::get('/rekap-nilai', [DosenController::class, 'rekap'])
+            ->name('rekap.index');
+
+        Route::get('/kelas/{kelas}/rekap-nilai', [DosenController::class, 'rekapKelas'])
+            ->name('rekap.kelas');
+
+        Route::get('/riwayat-nilai', [DosenController::class, 'riwayat'])
+            ->name('riwayat.index');
     });
 
-// Dashboard Mahasiswa.
+// Dashboard dan Modul Akademik Mahasiswa.
 Route::prefix('mahasiswa')
     ->name('mahasiswa.')
     ->middleware(['auth', 'role:mahasiswa'])
     ->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])
             ->name('dashboard');
+
+        Route::get('/akademik', [AkademikController::class, 'index'])
+            ->name('akademik.index');
     });
+
+// Admin — Data Akademik.
+require __DIR__.'/admin-akademik.php';

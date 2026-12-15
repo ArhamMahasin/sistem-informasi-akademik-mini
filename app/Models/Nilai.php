@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Nilai extends Model
 {
@@ -37,5 +38,11 @@ class Nilai extends Model
     public function detailKrs(): BelongsTo
     {
         return $this->belongsTo(DetailKrs::class, 'detail_krs_id');
+    }
+
+    public function riwayatNilai(): HasMany
+    {
+        return $this->hasMany(RiwayatNilai::class, 'nilai_id')
+            ->latest();
     }
 }

@@ -4,23 +4,20 @@ namespace App\Observers;
 
 use App\Models\Mahasiswa;
 use App\Models\RiwayatStatusMahasiswa;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Mencatat riwayat status mahasiswa setiap kali status dibuat atau berubah.
  */
 class MahasiswaStatusObserver
 {
-    // Mahasiswa baru: catat status awalnya (dianggap berlaku sejak 1 Agustus tahun angkatan).
+    // Mahasiswa baru: status awal berlaku sejak data mahasiswa dibuat (created_at).
     public function created(Mahasiswa $mahasiswa): void
     {
-        $tahun = DB::table('angkatan')->where('id', $mahasiswa->angkatan_id)->value('tahun');
-
         RiwayatStatusMahasiswa::create([
             'mahasiswa_id' => $mahasiswa->id,
             'status_lama' => null,
             'status_baru' => $mahasiswa->status,
-            'tanggal_efektif' => ($tahun ?: now()->year) . '-08-01',
+            'tanggal_efektif' => ($mahasiswa->created_at ?? now())->toDateString(),
         ]);
     }
 

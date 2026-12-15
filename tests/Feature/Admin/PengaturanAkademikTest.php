@@ -15,6 +15,7 @@ use App\Models\TahunAkademik;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -85,6 +86,39 @@ class PengaturanAkademikTest extends TestCase
             'kelas_asal' => 'A',
             'semester_berjalan' => $semester,
             'status' => $status,
+        ]);
+    }
+
+    /**
+     * Membuat mahasiswa TANPA riwayat otomatis dari observer, supaya pengujian
+     * dapat menulis riwayat status secara eksplisit sesuai tanggal skenario.
+     */
+    private function buatMahasiswaTanpaRiwayat(string $status = 'Aktif', ?ProgramStudi $prodi = null): Mahasiswa
+    {
+        $prodi ??= $this->buatProdi();
+        $angkatan = Angkatan::firstOrCreate(['tahun' => 2024]);
+        $userId = $this->buatUser('mahasiswa')->id;
+
+        return Mahasiswa::withoutEvents(fn () => Mahasiswa::create([
+            'user_id' => $userId,
+            'nim' => (string) random_int(1000000000, 9999999999),
+            'nama' => 'Mahasiswa Uji',
+            'program_studi_id' => $prodi->id,
+            'angkatan_id' => $angkatan->id,
+            'kelas_asal' => 'A',
+            'semester_berjalan' => 3,
+            'status' => $status,
+        ]));
+    }
+
+    /** Menulis satu baris riwayat status secara eksplisit. */
+    private function catatRiwayat(Mahasiswa $mhs, ?string $lama, string $baru, string $tanggalEfektif): void
+    {
+        RiwayatStatusMahasiswa::create([
+            'mahasiswa_id' => $mhs->id,
+            'status_lama' => $lama,
+            'status_baru' => $baru,
+            'tanggal_efektif' => $tanggalEfektif,
         ]);
     }
 
@@ -470,6 +504,82 @@ class PengaturanAkademikTest extends TestCase
         $this->assertSame($jumlah, RiwayatStatusMahasiswa::where('mahasiswa_id', $mhs->id)->count());
     }
 
+    public function test_backfill_mahasiswa_lama_memakai_tanggal_penerapan_fitur(): void
+    {
+        // Mahasiswa yang sudah ada SEBELUM fitur riwayat diterapkan
+        Carbon::setTestNow('2025-03-10 09:00:00');
+        $aktif = $this->buatMahasiswaTanpaRiwayat('Aktif');
+        $cuti = $this->buatMahasiswaTanpaRiwayat('Cuti');
+
+        // Fitur riwayat diterapkan (migration dijalankan) pada 08/12/2026
+        Carbon::setTestNow('2026-12-08 10:30:00');
+        $migration = require collect(glob(database_path('migrations/*_create_riwayat_status_mahasiswa_table.php')))->first();
+        $migration->down();
+        $migration->up();
+        Carbon::setTestNow();
+
+        $this->assertDatabaseCount('riwayat_status_mahasiswa', 2);
+        $this->assertDatabaseHas('riwayat_status_mahasiswa', [
+            'mahasiswa_id' => $aktif->id, 'status_lama' => null, 'status_baru' => 'Aktif', 'tanggal_efektif' => '2026-12-08',
+        ]);
+        $this->assertDatabaseHas('riwayat_status_mahasiswa', [
+            'mahasiswa_id' => $cuti->id, 'status_lama' => null, 'status_baru' => 'Cuti', 'tanggal_efektif' => '2026-12-08',
+        ]);
+
+        // Bukan 1 Agustus tahun angkatan
+        $this->assertDatabaseMissing('riwayat_status_mahasiswa', ['tanggal_efektif' => '2024-08-01']);
+    }
+
+    public function test_status_awal_mahasiswa_baru_memakai_created_at(): void
+    {
+        Carbon::setTestNow('2025-03-10 09:00:00');
+        $mhs = $this->buatMahasiswa(1, 'Aktif', Angkatan::firstOrCreate(['tahun' => 2023]));
+        Carbon::setTestNow();
+
+        $this->assertSame('2025-03-10', $mhs->created_at->toDateString());
+        $this->assertDatabaseHas('riwayat_status_mahasiswa', [
+            'mahasiswa_id' => $mhs->id,
+            'status_lama' => null,
+            'status_baru' => 'Aktif',
+            'tanggal_efektif' => '2025-03-10',
+        ]);
+        $this->assertDatabaseMissing('riwayat_status_mahasiswa', ['tanggal_efektif' => '2023-08-01']);
+    }
+
+    public function test_beberapa_perubahan_status_pada_tanggal_yang_sama(): void
+    {
+        Carbon::setTestNow('2026-01-05 08:00:00');
+        $kembaliAktif = $this->buatMahasiswa(3);
+        $akhirnyaCuti = $this->buatMahasiswa(3);
+
+        // Semua perubahan terjadi pada 20/01/2026
+        Carbon::setTestNow('2026-01-20 09:00:00');
+        $kembaliAktif->update(['status' => 'Cuti']);
+        $kembaliAktif->update(['status' => 'Aktif']);
+
+        $akhirnyaCuti->update(['status' => 'Nonaktif']);
+        $akhirnyaCuti->update(['status' => 'Aktif']);
+        $akhirnyaCuti->update(['status' => 'Cuti']);
+        Carbon::setTestNow();
+
+        // Setiap perubahan tercatat berurutan dengan status lama yang benar
+        $this->assertSame(
+            [[null, 'Aktif', '2026-01-05'], ['Aktif', 'Cuti', '2026-01-20'], ['Cuti', 'Aktif', '2026-01-20']],
+            RiwayatStatusMahasiswa::where('mahasiswa_id', $kembaliAktif->id)->orderBy('id')->get()
+                ->map(fn ($r) => [$r->status_lama, $r->status_baru, Carbon::parse($r->tanggal_efektif)->toDateString()])->all()
+        );
+        $this->assertSame(4, RiwayatStatusMahasiswa::where('mahasiswa_id', $akhirnyaCuti->id)->count());
+
+        // Pada tanggal yang sama, yang dipakai adalah perubahan terakhir
+        $idAktif = RiwayatStatusMahasiswa::mahasiswaAktifPada(Carbon::parse('2026-01-20'))->pluck('mahasiswa_id')->all();
+        $this->assertContains($kembaliAktif->id, $idAktif);
+        $this->assertNotContains($akhirnyaCuti->id, $idAktif);
+
+        // Sebelum perubahan, keduanya masih Aktif
+        $idSebelum = RiwayatStatusMahasiswa::mahasiswaAktifPada(Carbon::parse('2026-01-19'))->pluck('mahasiswa_id')->all();
+        $this->assertEqualsCanonicalizing([$kembaliAktif->id, $akhirnyaCuti->id], $idSebelum);
+    }
+
     // ---------- Kenaikan semester ----------
 
     public function test_kenaikan_semester_hanya_untuk_mahasiswa_aktif_dan_melewati_semester_14(): void
@@ -638,25 +748,51 @@ class PengaturanAkademikTest extends TestCase
         ]);
         $aktif = $this->buatTahun(['status_aktif' => true]);
 
-        $a2023 = Angkatan::firstOrCreate(['tahun' => 2023]);
-        $a2025 = Angkatan::firstOrCreate(['tahun' => 2025]);
+        // Riwayat ditulis eksplisit sesuai tanggal skenario (bukan dari observer).
+        $selaluAktif = $this->buatMahasiswaTanpaRiwayat('Aktif');
+        $this->catatRiwayat($selaluAktif, null, 'Aktif', '2024-08-01');
 
-        $this->buatMahasiswa(5, 'Aktif', $a2023);            // aktif sejak 2023
-        $cuti = $this->buatMahasiswa(5, 'Aktif', $a2023);
-        $cuti->update(['status' => 'Cuti']);                  // Cuti baru berlaku mulai hari ini
-        $this->buatMahasiswa(1, 'Aktif', $a2025);            // baru masuk Agustus 2025
+        $cutiSetelahnya = $this->buatMahasiswaTanpaRiwayat('Cuti');      // status terkini Cuti
+        $this->catatRiwayat($cutiSetelahnya, null, 'Aktif', '2024-08-01');
+        $this->catatRiwayat($cutiSetelahnya, 'Aktif', 'Cuti', '2025-03-01');
+
+        $masukBelakangan = $this->buatMahasiswaTanpaRiwayat('Aktif');
+        $this->catatRiwayat($masukBelakangan, null, 'Aktif', '2025-08-01');
+
+        $cutiSaatItu = $this->buatMahasiswaTanpaRiwayat('Aktif');        // status terkini Aktif
+        $this->catatRiwayat($cutiSaatItu, null, 'Aktif', '2024-08-01');
+        $this->catatRiwayat($cutiSaatItu, 'Aktif', 'Cuti', '2024-10-01');
+        $this->catatRiwayat($cutiSaatItu, 'Cuti', 'Aktif', '2025-02-15');
 
         $this->actingAs($this->admin);
 
-        // Semester lama (berakhir Jan 2025): yang Cuti hari ini masih tercatat Aktif; yang masuk 2025 belum ada
+        // Per 31/01/2025: selaluAktif dan cutiSetelahnya Aktif; cutiSaatItu sedang Cuti;
+        // masukBelakangan belum ada. Status terkini tidak dipakai.
         $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $lama->id]))
             ->assertOk()
             ->assertViewHas('mahasiswaAktif', 2);
 
-        // Semester aktif sekarang: yang Cuti tidak dihitung, mahasiswa baru 2025 dihitung
+        // Semester aktif (acuan hari ini): selaluAktif, masukBelakangan, cutiSaatItu.
         $this->get(route('admin.laporan.index', ['tahun_akademik_id' => $aktif->id]))
             ->assertOk()
-            ->assertViewHas('mahasiswaAktif', 2);
+            ->assertViewHas('mahasiswaAktif', 3);
+    }
+
+    public function test_laporan_historis_tidak_menghitung_mahasiswa_tanpa_riwayat_pada_tanggal_itu(): void
+    {
+        $lama = $this->buatTahun([
+            'tahun_akademik' => '2024/2025', 'semester' => 'Ganjil',
+            'tanggal_mulai' => '2024-09-01', 'tanggal_selesai' => '2025-01-31',
+        ]);
+
+        // Status Aktif sekarang, tetapi riwayatnya baru tercatat sejak 2026.
+        $mhs = $this->buatMahasiswaTanpaRiwayat('Aktif');
+        $this->catatRiwayat($mhs, null, 'Aktif', '2026-12-08');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.laporan.index', ['tahun_akademik_id' => $lama->id]))
+            ->assertOk()
+            ->assertViewHas('mahasiswaAktif', 0);
     }
 
     public function test_persentase_krs_dihitung_dari_mahasiswa_aktif_pada_tahun_yang_sama(): void

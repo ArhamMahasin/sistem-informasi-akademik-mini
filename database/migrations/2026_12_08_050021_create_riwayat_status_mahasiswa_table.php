@@ -19,25 +19,27 @@ return new class extends Migration
             $table->index(['mahasiswa_id', 'tanggal_efektif']);
         });
 
-        // Isi awal untuk mahasiswa yang SUDAH ada: dianggap berstatus seperti sekarang
-        // sejak 1 Agustus tahun angkatannya.
-        $mahasiswa = DB::table('mahasiswa')
-            ->leftJoin('angkatan', 'angkatan.id', '=', 'mahasiswa.angkatan_id')
-            ->select('mahasiswa.id', 'mahasiswa.status', 'angkatan.tahun')
-            ->get();
+        // Isi awal untuk mahasiswa yang SUDAH ada sebelum fitur riwayat diterapkan.
+        // Status awalnya dicatat berlaku sejak tanggal penerapan fitur ini (tanggal
+        // migration dijalankan), karena status mereka sebelum tanggal itu tidak diketahui.
+        $tanggalPenerapan = now()->toDateString();
+        $waktuCatat = now();
 
-        foreach ($mahasiswa->chunk(500) as $kelompok) {
-            DB::table('riwayat_status_mahasiswa')->insert(
-                $kelompok->map(fn ($m) => [
-                    'mahasiswa_id' => $m->id,
-                    'status_lama' => null,
-                    'status_baru' => $m->status ?? 'Aktif',
-                    'tanggal_efektif' => ($m->tahun ?: now()->year) . '-08-01',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ])->all()
-            );
-        }
+        DB::table('mahasiswa')
+            ->select('id', 'status')
+            ->orderBy('id')
+            ->chunk(500, function ($kelompok) use ($tanggalPenerapan, $waktuCatat) {
+                DB::table('riwayat_status_mahasiswa')->insert(
+                    $kelompok->map(fn ($m) => [
+                        'mahasiswa_id' => $m->id,
+                        'status_lama' => null,
+                        'status_baru' => $m->status ?? 'Aktif',
+                        'tanggal_efektif' => $tanggalPenerapan,
+                        'created_at' => $waktuCatat,
+                        'updated_at' => $waktuCatat,
+                    ])->all()
+                );
+            });
     }
 
     public function down(): void

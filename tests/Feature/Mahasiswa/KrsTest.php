@@ -588,6 +588,142 @@ class KrsTest extends TestCase
         $this->assertSame(3, $krs->total_sks);
     }
 
+    public function test_mahasiswa_hanya_mendapatkan_kelas_asal_untuk_mata_kuliah_wajib(): void
+    {
+        $mataKuliah = MataKuliah::create([
+            'kode_mk' => 'IF101',
+            'nama_mk' => 'Algoritma dan Pemrograman',
+            'program_studi_id' => $this->programStudi->id,
+            'semester' => 1,
+            'sks' => 3,
+        ]);
+
+        $kelasA = KelasKuliah::create([
+            'mata_kuliah_id' => $mataKuliah->id,
+            'tahun_akademik_id' => $this->tahunAktif->id,
+            'nama_kelas' => 'A',
+            'kapasitas' => 35,
+        ]);
+
+        KelasKuliah::create([
+            'mata_kuliah_id' => $mataKuliah->id,
+            'tahun_akademik_id' => $this->tahunAktif->id,
+            'nama_kelas' => 'B',
+            'kapasitas' => 35,
+        ]);
+
+        $response = $this
+            ->actingAs($this->user)
+            ->get(route('mahasiswa.krs.index'));
+
+        $response->assertOk();
+
+        $response->assertViewHas('kelasWajib', function ($kelasWajib) use ($kelasA) {
+            return $kelasWajib->count() === 1
+                && $kelasWajib->first()->id === $kelasA->id;
+        });
+    }
+
+
+    public function test_mahasiswa_tidak_dapat_memilih_kelas_lain_untuk_mata_kuliah_wajib(): void
+    {
+        $kelasB = $this->buatKelas(
+            'IF101',
+            'Algoritma dan Pemrograman',
+            1,
+            3,
+            'B'
+        );
+
+        $response = $this
+            ->actingAs($this->user)
+            ->post(route('mahasiswa.krs.tambah'), [
+                'kelas_kuliah_id' => $kelasB->id,
+            ]);
+
+        $response->assertSessionHasErrors('krs');
+
+        $this->assertDatabaseMissing('krs', [
+            'mahasiswa_id' => $this->mahasiswa->id,
+            'tahun_akademik_id' => $this->tahunAktif->id,
+        ]);
+    }
+
+    public function test_mahasiswa_dapat_memilih_kelas_lain_untuk_mata_kuliah_tambahan(): void
+    {
+        $kelasWajib = $this->buatKelas(
+            'IF101',
+            'Algoritma dan Pemrograman',
+            1,
+            3,
+            'A'
+        );
+
+        $kelasTambahanB = $this->buatKelas(
+            'IF301',
+            'Pemrograman Web',
+            3,
+            3,
+            'B'
+        );
+
+        $this->actingAs($this->user)
+            ->post(route('mahasiswa.krs.tambah'), [
+                'kelas_kuliah_id' => $kelasWajib->id,
+            ])
+            ->assertRedirect(route('mahasiswa.krs.index'));
+
+        $response = $this->post(route('mahasiswa.krs.tambah'), [
+            'kelas_kuliah_id' => $kelasTambahanB->id,
+        ]);
+
+        $response->assertRedirect(route('mahasiswa.krs.index'));
+        $response->assertSessionHas('success');
+
+        $krs = Krs::where('mahasiswa_id', $this->mahasiswa->id)
+            ->where('tahun_akademik_id', $this->tahunAktif->id)
+            ->firstOrFail();
+
+        $this->assertSame(6, $krs->total_sks);
+        $this->assertSame(2, $krs->detailKrs()->count());
+
+        $this->assertDatabaseHas('detail_krs', [
+            'krs_id' => $krs->id,
+            'kelas_kuliah_id' => $kelasTambahanB->id,
+        ]);
+    }
+
+    public function test_mahasiswa_tidak_dapat_menyimpan_krs_jika_mata_kuliah_wajib_diambil_dari_kelas_lain(): void
+    {
+        $kelasB = $this->buatKelas(
+            'IF101',
+            'Algoritma dan Pemrograman',
+            1,
+            3,
+            'B'
+        );
+
+        $krs = Krs::create([
+            'mahasiswa_id' => $this->mahasiswa->id,
+            'tahun_akademik_id' => $this->tahunAktif->id,
+            'total_sks' => 3,
+            'status' => 'draft',
+        ]);
+
+        DetailKrs::create([
+            'krs_id' => $krs->id,
+            'kelas_kuliah_id' => $kelasB->id,
+        ]);
+
+        $response = $this
+            ->actingAs($this->user)
+            ->post(route('mahasiswa.krs.simpan'));
+
+        $response->assertSessionHasErrors('krs');
+
+        $this->assertSame('draft', $krs->fresh()->status);
+    }
+
     private function buatKelas(
         string $kodeMk,
         string $namaMk,

@@ -26,7 +26,8 @@
         $jumlahWajibTerpilih = $krs?->detailKrs
             ->filter(fn ($detail) =>
                 (int) $detail->kelasKuliah->mataKuliah->semester
-                === (int) $mahasiswa->semester_berjalan
+                    === (int) $mahasiswa->semester_berjalan
+                && $detail->kelasKuliah->nama_kelas === $mahasiswa->kelas_asal
             )
             ->unique(fn ($detail) => $detail->kelasKuliah->mata_kuliah_id)
             ->count() ?? 0;
@@ -200,6 +201,9 @@
                 <ul class="text-muted mb-0">
                     <li>
                         Mata kuliah semester berjalan menjadi prioritas utama.
+                    </li>
+                    <li>
+                        Mata kuliah semester berjalan wajib diambil pada kelas yang sesuai dengan kelas asal mahasiswa ({{ $mahasiswa->kelas_asal }}).
                     </li>
                     <li>
                         Pengambilan SKS tidak boleh melebihi batas maksimal berdasarkan IP semester sebelumnya.

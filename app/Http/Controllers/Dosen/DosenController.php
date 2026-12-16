@@ -54,6 +54,27 @@ class DosenController extends Controller
         }
     }
 
+    private function konversiNilai(float $nilaiAkhir): array
+    {
+        if ($nilaiAkhir >= 80) {
+            return ['nilai_huruf' => 'A', 'bobot' => 4];
+        }
+
+        if ($nilaiAkhir >= 70) {
+            return ['nilai_huruf' => 'B', 'bobot' => 3];
+        }
+
+        if ($nilaiAkhir >= 60) {
+            return ['nilai_huruf' => 'C', 'bobot' => 2];
+        }
+
+        if ($nilaiAkhir >= 50) {
+            return ['nilai_huruf' => 'D', 'bobot' => 1];
+        }
+
+        return ['nilai_huruf' => 'E', 'bobot' => 0];
+    }
+
     private function kelasDosen()
     {
         return KelasKuliah::query()
@@ -181,13 +202,18 @@ class DosenController extends Controller
                     ($komponen['nilai_uas'] * 0.30) +
                     ($komponen['nilai_praktikum'] * 0.15);
 
+                $nilaiAkhir = round($akhir, 2);
+                $konversi = $this->konversiNilai($nilaiAkhir);
+
                 $nilaiBaru = [
                     'nilai_kehadiran' => $komponen['nilai_kehadiran'],
                     'nilai_tugas' => $komponen['nilai_tugas'],
                     'nilai_uts' => $komponen['nilai_uts'],
                     'nilai_uas' => $komponen['nilai_uas'],
                     'nilai_praktikum' => $komponen['nilai_praktikum'],
-                    'nilai_akhir' => round($akhir, 2),
+                    'nilai_akhir' => $nilaiAkhir,
+                    'nilai_huruf' => $konversi['nilai_huruf'],
+                    'bobot' => $konversi['bobot'],
                 ];
 
                 $nilai = Nilai::where('detail_krs_id', $detailId)
@@ -221,11 +247,6 @@ class DosenController extends Controller
                     $nilaiLama[$kolom] = $nilai->getAttribute($kolom);
                 }
 
-                // Pertahankan nilai huruf dan bobot yang sudah ada.
-                $nilaiBaru['nilai_huruf'] = $nilaiLama['nilai_huruf'];
-                $nilaiBaru['bobot'] = $nilaiLama['bobot'];
-
-                // Periksa apakah benar-benar ada perubahan.
                 $adaPerubahan = false;
 
                 foreach ($kolomNilai as $kolom) {
@@ -252,7 +273,6 @@ class DosenController extends Controller
                     }
                 }
 
-                // Catat perubahan beserta snapshot identitas.
                 if ($adaPerubahan) {
                     $detail = DetailKrs::with([
                         'krs.mahasiswa',
@@ -268,7 +288,6 @@ class DosenController extends Controller
                     $riwayat = [
                         'nilai_id' => $nilai->id,
                         'dosen_id' => $dosenId,
-
                         'nim' => $mahasiswa->nim,
                         'nama_mahasiswa' => $mahasiswa->nama,
                         'kode_mk' => $mataKuliah->kode_mk,
@@ -326,15 +345,15 @@ class DosenController extends Controller
     }
 
     public function riwayat(): View
-{
-    $dosenId = $this->dosen()->id;
+    {
+        $dosenId = $this->dosen()->id;
 
-    $riwayatNilai = RiwayatNilai::query()
-        ->where('dosen_id', $dosenId)
-        ->with('dosen')
-        ->latest()
-        ->paginate(15);
+        $riwayatNilai = RiwayatNilai::query()
+            ->where('dosen_id', $dosenId)
+            ->with('dosen')
+            ->latest()
+            ->paginate(15);
 
-    return view('dosen.riwayat.index', compact('riwayatNilai'));
-}
+        return view('dosen.riwayat.index', compact('riwayatNilai'));
+    }
 }

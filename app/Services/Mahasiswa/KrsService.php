@@ -124,6 +124,10 @@ class KrsService
 
     /**
      * Mengambil kelas untuk mata kuliah semester berjalan.
+     *
+     * ATURAN KELAS ASAL:
+     * Mahasiswa hanya dapat mengambil kelas wajib yang
+     * nama kelasnya sama dengan kelas_asal mahasiswa.
      */
     public function getKelasWajib(
         Mahasiswa $mahasiswa,
@@ -134,6 +138,7 @@ class KrsService
             'jadwalKuliah.dosen',
         ])
             ->where('tahun_akademik_id', $tahunAktif->id)
+            ->where('nama_kelas', $mahasiswa->kelas_asal)
             ->whereHas('mataKuliah', function ($query) use ($mahasiswa) {
                 $query->where('semester', $mahasiswa->semester_berjalan)
                     ->where('program_studi_id', $mahasiswa->program_studi_id);
@@ -145,6 +150,8 @@ class KrsService
 
     /**
      * Mengambil kelas tambahan dengan semester dan program studi yang sesuai.
+     *
+     * Kelas tambahan tidak dibatasi berdasarkan kelas_asal.
      */
     public function getKelasTambahan(
         Mahasiswa $mahasiswa,
@@ -262,6 +269,20 @@ class KrsService
             $kelasWajib = (int) $mataKuliah->semester
                 === (int) $mahasiswa->semester_berjalan;
 
+            /*
+             * ATURAN KELAS ASAL:
+             * Hanya berlaku untuk mata kuliah wajib.
+             * Mata kuliah tambahan tetap boleh mengambil kelas A-D.
+             */
+            if (
+                $kelasWajib
+                && $kelas->nama_kelas !== $mahasiswa->kelas_asal
+            ) {
+                $this->gagal(
+                    "Mata kuliah wajib harus diambil pada kelas {$mahasiswa->kelas_asal} sesuai kelas asal Anda."
+                );
+            }
+
             $paritas = $tahunAktif->semester === 'Ganjil' ? 1 : 0;
 
             if (
@@ -293,6 +314,7 @@ class KrsService
             $jumlahMataKuliahWajibDipilih = $kelasTerpilih
                 ->filter(fn ($item) =>
                     (int) $item->mataKuliah->semester === (int) $mahasiswa->semester_berjalan
+                    && $item->nama_kelas === $mahasiswa->kelas_asal
                 )
                 ->unique('mata_kuliah_id')
                 ->count();
@@ -455,9 +477,27 @@ class KrsService
                 ->map(fn ($detail) => $detail->kelasKuliah)
                 ->filter();
 
+            /*
+             * ATURAN KELAS ASAL:
+             * Pemeriksaan ulang seluruh kelas wajib sebelum KRS disimpan.
+             * Ini mencegah kelas wajib dari paralel lain lolos sebagai pilihan final.
+             */
+            $adaKelasWajibTidakSesuaiAsal = $kelasTerpilih->contains(
+                fn ($kelas) =>
+                    (int) $kelas->mataKuliah->semester === (int) $mahasiswa->semester_berjalan
+                    && $kelas->nama_kelas !== $mahasiswa->kelas_asal
+            );
+
+            if ($adaKelasWajibTidakSesuaiAsal) {
+                $this->gagal(
+                    "KRS tidak dapat disimpan karena mata kuliah wajib harus menggunakan kelas {$mahasiswa->kelas_asal} sesuai kelas asal Anda."
+                );
+            }
+
             $kelasWajibTerpilih = $kelasTerpilih
                 ->filter(fn ($kelas) =>
                     (int) $kelas->mataKuliah->semester === (int) $mahasiswa->semester_berjalan
+                    && $kelas->nama_kelas === $mahasiswa->kelas_asal
                 )
                 ->unique('mata_kuliah_id');
 

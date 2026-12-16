@@ -7,12 +7,13 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * Pengunjung yang belum login diarahkan ke halaman login.
+     * Pengunjung yang belum login dapat membuka landing page.
      */
-    public function test_guest_is_redirected_to_login_page(): void
+    public function test_guest_can_open_landing_page(): void
     {
         $this->get('/')
-            ->assertRedirect(route('login'));
+            ->assertOk()
+            ->assertViewIs('landing.index');
     }
 
     /**

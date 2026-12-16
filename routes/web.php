@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dosen\DosenController;
 use App\Http\Controllers\Mahasiswa\AkademikController;
+use App\Http\Controllers\Mahasiswa\KrsController;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
@@ -137,6 +138,19 @@ Route::prefix('mahasiswa')
 
         Route::get('/akademik', [AkademikController::class, 'index'])
             ->name('akademik.index');
+
+        // Kartu Rencana Studi (KRS).
+        Route::get('/krs', [KrsController::class, 'index'])
+            ->name('krs.index');
+
+        Route::post('/krs/tambah', [KrsController::class, 'tambah'])
+            ->name('krs.tambah');
+
+        Route::delete('/krs/{detailKrs}', [KrsController::class, 'hapus'])
+            ->name('krs.hapus');
+
+        Route::post('/krs/simpan', [KrsController::class, 'simpan'])
+            ->name('krs.simpan');
     });
 
 // Admin — Data Akademik.

@@ -155,3 +155,6 @@ Route::prefix('mahasiswa')
 
 // Admin — Data Akademik.
 require __DIR__.'/admin-akademik.php';
+
+// Admin — Pengaturan Akademik (Anggota 4)
+require __DIR__.'/admin-pengaturan.php';

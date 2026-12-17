@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Kartu Rencana Studi')
@@ -193,34 +194,6 @@
             </div>
         </div>
 
-        {{-- Informasi Prioritas Mata Kuliah --}}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-4">
-                <h5 class="fw-semibold mb-2">Ketentuan Pengambilan Mata Kuliah</h5>
-
-                <ul class="text-muted mb-0">
-                    <li>
-                        Mata kuliah semester berjalan menjadi prioritas utama.
-                    </li>
-                    <li>
-                        Mata kuliah semester berjalan wajib diambil pada kelas yang sesuai dengan kelas asal mahasiswa ({{ $mahasiswa->kelas_asal }}).
-                    </li>
-                    <li>
-                        Pengambilan SKS tidak boleh melebihi batas maksimal berdasarkan IP semester sebelumnya.
-                    </li>
-                    <li>
-                        Mata kuliah tambahan hanya dapat diambil setelah mata kuliah semester berjalan terpenuhi dan masih tersedia sisa SKS.
-                    </li>
-                    <li>
-                        Mata kuliah tambahan harus berasal dari program studi yang sama dan semester dengan jenis ganjil/genap yang sesuai.
-                    </li>
-                    <li>
-                        Setiap mata kuliah hanya dapat diambil dalam satu kelas paralel.
-                    </li>
-                </ul>
-            </div>
-        </div>
-
         {{-- Mata Kuliah Wajib --}}
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
@@ -228,7 +201,8 @@
                     <div>
                         <h5 class="fw-semibold mb-1">Mata Kuliah Semester Berjalan</h5>
                         <p class="text-muted mb-0">
-                            Mata kuliah prioritas untuk semester {{ $mahasiswa->semester_berjalan }}.
+                            Mata kuliah prioritas untuk semester
+                            {{ $mahasiswa->semester_berjalan }}.
                         </p>
                     </div>
 
@@ -250,130 +224,120 @@
                         </div>
                     @endif
 
-                    @foreach ($kelasWajib->groupBy('mata_kuliah_id') as $kelasPerMataKuliah)
-                        @php
-                            $mataKuliah = $kelasPerMataKuliah->first()->mataKuliah;
-                        @endphp
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No.</th>
+                                    <th>Mata Kuliah</th>
+                                    <th>SKS</th>
+                                    <th>Kelas</th>
+                                    <th>Dosen</th>
+                                    <th>Jadwal</th>
+                                    <th>Ruangan</th>
+                                    <th>Status</th>
+                                    @if ($krsBisaDiubah)
+                                        <th>Aksi</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($kelasWajib as $kelas)
+                                    @php
+                                        $mataKuliah = $kelas->mataKuliah;
+                                        $detailTerpilih = $krs?->detailKrs
+                                            ->firstWhere('kelas_kuliah_id', $kelas->id);
+                                    @endphp
 
-                        <div class="border rounded-3 p-3 mb-3">
-                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-                                <div>
-                                    <h6 class="fw-semibold mb-1">
-                                        {{ $mataKuliah->nama_mk }}
-                                    </h6>
-                                    <small class="text-muted">
-                                        {{ $mataKuliah->kode_mk }}
-                                        &middot;
-                                        Semester {{ $mataKuliah->semester }}
-                                        &middot;
-                                        {{ $mataKuliah->sks }} SKS
-                                    </small>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Kelas</th>
-                                            <th>Dosen</th>
-                                            <th>Jadwal</th>
-                                            <th>Ruangan</th>
-                                            <th>Status</th>
-                                            @if ($krsBisaDiubah)
-                                                <th>Aksi</th>
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            <div class="fw-semibold">
+                                                {{ $mataKuliah->nama_mk }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {{ $mataKuliah->kode_mk }}
+                                            </small>
+                                        </td>
+                                        <td>{{ $mataKuliah->sks }}</td>
+                                        <td>{{ $kelas->nama_kelas }}</td>
+                                        <td>
+                                            @if ($kelas->jadwalKuliah->isNotEmpty())
+                                                {{ $kelas->jadwalKuliah->map(fn ($jadwal) => $jadwal->dosen?->nama ?? '-')->unique()->implode(', ') }}
+                                            @else
+                                                -
                                             @endif
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($kelasPerMataKuliah as $kelas)
-                                            @php
-                                                $detailTerpilih = $krs?->detailKrs
-                                                    ->firstWhere('kelas_kuliah_id', $kelas->id);
-                                            @endphp
+                                        </td>
+                                        <td>
+                                            @forelse ($kelas->jadwalKuliah as $jadwal)
+                                                <div class="text-nowrap">
+                                                    {{ $jadwal->hari }},
+                                                    {{ substr($jadwal->jam_mulai, 0, 5) }}–{{ substr($jadwal->jam_selesai, 0, 5) }}
+                                                </div>
+                                            @empty
+                                                -
+                                            @endforelse
+                                        </td>
+                                        <td>
+                                            @forelse ($kelas->jadwalKuliah as $jadwal)
+                                                <div>{{ $jadwal->ruangan ?? '-' }}</div>
+                                            @empty
+                                                -
+                                            @endforelse
+                                        </td>
+                                        <td>
+                                            @if ($detailTerpilih)
+                                                <span class="badge bg-success-subtle text-success">
+                                                    Terpilih
+                                                </span>
+                                            @else
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    Belum Dipilih
+                                                </span>
+                                            @endif
+                                        </td>
 
-                                            <tr>
-                                                <td>{{ $kelas->nama_kelas }}</td>
-                                                <td>
-                                                    @if ($kelas->jadwalKuliah->isNotEmpty())
-                                                        {{ $kelas->jadwalKuliah->map(fn ($jadwal) => $jadwal->dosen?->nama ?? '-')->unique()->implode(', ') }}
-                                                    @else
-                                                        -
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @forelse ($kelas->jadwalKuliah as $jadwal)
-                                                        <div>
-                                                            {{ $jadwal->hari }},
-                                                            {{ $jadwal->jam_mulai }} -
-                                                            {{ $jadwal->jam_selesai }}
-                                                        </div>
-                                                    @empty
-                                                        -
-                                                    @endforelse
-                                                </td>
-                                                <td>
-                                                    @forelse ($kelas->jadwalKuliah as $jadwal)
-                                                        <div>{{ $jadwal->ruangan ?? '-' }}</div>
-                                                    @empty
-                                                        -
-                                                    @endforelse
-                                                </td>
-                                                <td>
-                                                    @if ($detailTerpilih)
-                                                        <span class="badge bg-success-subtle text-success">
-                                                            Terpilih
-                                                        </span>
-                                                    @else
-                                                        <span class="badge bg-secondary-subtle text-secondary">
-                                                            Belum Dipilih
-                                                        </span>
-                                                    @endif
-                                                </td>
+                                        @if ($krsBisaDiubah)
+                                            <td>
+                                                @if ($detailTerpilih)
+                                                    <form
+                                                        action="{{ route('mahasiswa.krs.hapus', $detailTerpilih->id) }}"
+                                                        method="POST"
+                                                        onsubmit="return confirm('Hapus kelas ini dari KRS?');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
 
-                                                @if ($krsBisaDiubah)
-                                                    <td>
-                                                        @if ($detailTerpilih)
-                                                            <form
-                                                                action="{{ route('mahasiswa.krs.hapus', $detailTerpilih->id) }}"
-                                                                method="POST"
-                                                                onsubmit="return confirm('Hapus kelas ini dari KRS?');"
-                                                            >
-                                                                @csrf
-                                                                @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                            <i class="bi bi-trash"></i>
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <form
+                                                        action="{{ route('mahasiswa.krs.tambah') }}"
+                                                        method="POST"
+                                                    >
+                                                        @csrf
+                                                        <input
+                                                            type="hidden"
+                                                            name="kelas_kuliah_id"
+                                                            value="{{ $kelas->id }}"
+                                                        >
 
-                                                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                                    <i class="bi bi-trash"></i>
-                                                                    Hapus
-                                                                </button>
-                                                            </form>
-                                                        @else
-                                                            <form
-                                                                action="{{ route('mahasiswa.krs.tambah') }}"
-                                                                method="POST"
-                                                            >
-                                                                @csrf
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="kelas_kuliah_id"
-                                                                    value="{{ $kelas->id }}"
-                                                                >
-
-                                                                <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                                    <i class="bi bi-plus-circle"></i>
-                                                                    Pilih
-                                                                </button>
-                                                            </form>
-                                                        @endif
-                                                    </td>
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                            <i class="bi bi-plus-circle"></i>
+                                                            Pilih
+                                                        </button>
+                                                    </form>
                                                 @endif
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    @endforeach
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
         </div>
@@ -381,10 +345,14 @@
         {{-- Mata Kuliah Tambahan --}}
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
-                <h5 class="fw-semibold mb-1">Mata Kuliah Tambahan</h5>
-                <p class="text-muted mb-3">
-                    Mata kuliah dari semester lain dengan jenis semester yang sama.
-                </p>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-semibold mb-1">Mata Kuliah Tambahan</h5>
+                        <p class="text-muted mb-0">
+                            Mata kuliah dari semester lain dengan jenis semester yang sama.
+                        </p>
+                    </div>
+                </div>
 
                 @if (!$bolehAmbilTambahan)
                     <div class="alert alert-info">
@@ -399,133 +367,156 @@
                         Belum tersedia mata kuliah tambahan untuk periode ini.
                     </p>
                 @else
-                    @foreach ($kelasTambahan->groupBy('mata_kuliah_id') as $kelasPerMataKuliah)
-                        @php
-                            $mataKuliah = $kelasPerMataKuliah->first()->mataKuliah;
-                        @endphp
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No.</th>
+                                    <th>Mata Kuliah</th>
+                                    <th>SKS</th>
+                                    <th>Semester</th>
+                                    <th>Kelas</th>
+                                    <th>Dosen</th>
+                                    <th>Jadwal</th>
+                                    <th>Ruangan</th>
+                                    <th>Status</th>
+                                    @if ($krsBisaDiubah)
+                                        <th>Aksi</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($kelasTambahan as $kelas)
+                                    @php
+                                        $mataKuliah = $kelas->mataKuliah;
+                                        $detailTerpilih = $krs?->detailKrs
+                                            ->firstWhere('kelas_kuliah_id', $kelas->id);
+                                    @endphp
 
-                        <div class="border rounded-3 p-3 mb-3">
-                            <div class="mb-3">
-                                <h6 class="fw-semibold mb-1">
-                                    {{ $mataKuliah->nama_mk }}
-                                </h6>
-                                <small class="text-muted">
-                                    {{ $mataKuliah->kode_mk }}
-                                    &middot;
-                                    Semester {{ $mataKuliah->semester }}
-                                    &middot;
-                                    {{ $mataKuliah->sks }} SKS
-                                </small>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Kelas</th>
-                                            <th>Dosen</th>
-                                            <th>Jadwal</th>
-                                            <th>Ruangan</th>
-                                            <th>Status</th>
-                                            @if ($krsBisaDiubah)
-                                                <th>Aksi</th>
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            <div class="fw-semibold">
+                                                {{ $mataKuliah->nama_mk }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {{ $mataKuliah->kode_mk }}
+                                            </small>
+                                        </td>
+                                        <td>{{ $mataKuliah->sks }}</td>
+                                        <td>{{ $mataKuliah->semester }}</td>
+                                        <td>{{ $kelas->nama_kelas }}</td>
+                                        <td>
+                                            @if ($kelas->jadwalKuliah->isNotEmpty())
+                                                {{ $kelas->jadwalKuliah->map(fn ($jadwal) => $jadwal->dosen?->nama ?? '-')->unique()->implode(', ') }}
+                                            @else
+                                                -
                                             @endif
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($kelasPerMataKuliah as $kelas)
-                                            @php
-                                                $detailTerpilih = $krs?->detailKrs
-                                                    ->firstWhere('kelas_kuliah_id', $kelas->id);
-                                            @endphp
+                                        </td>
+                                        <td>
+                                            @forelse ($kelas->jadwalKuliah as $jadwal)
+                                                <div class="text-nowrap">
+                                                    {{ $jadwal->hari }},
+                                                    {{ substr($jadwal->jam_mulai, 0, 5) }}–{{ substr($jadwal->jam_selesai, 0, 5) }}
+                                                </div>
+                                            @empty
+                                                -
+                                            @endforelse
+                                        </td>
+                                        <td>
+                                            @forelse ($kelas->jadwalKuliah as $jadwal)
+                                                <div>{{ $jadwal->ruangan ?? '-' }}</div>
+                                            @empty
+                                                -
+                                            @endforelse
+                                        </td>
+                                        <td>
+                                            @if ($detailTerpilih)
+                                                <span class="badge bg-success-subtle text-success">
+                                                    Terpilih
+                                                </span>
+                                            @else
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    Belum Dipilih
+                                                </span>
+                                            @endif
+                                        </td>
 
-                                            <tr>
-                                                <td>{{ $kelas->nama_kelas }}</td>
-                                                <td>
-                                                    @if ($kelas->jadwalKuliah->isNotEmpty())
-                                                        {{ $kelas->jadwalKuliah->map(fn ($jadwal) => $jadwal->dosen?->nama ?? '-')->unique()->implode(', ') }}
-                                                    @else
-                                                        -
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @forelse ($kelas->jadwalKuliah as $jadwal)
-                                                        <div>
-                                                            {{ $jadwal->hari }},
-                                                            {{ $jadwal->jam_mulai }} -
-                                                            {{ $jadwal->jam_selesai }}
-                                                        </div>
-                                                    @empty
-                                                        -
-                                                    @endforelse
-                                                </td>
-                                                <td>
-                                                    @forelse ($kelas->jadwalKuliah as $jadwal)
-                                                        <div>{{ $jadwal->ruangan ?? '-' }}</div>
-                                                    @empty
-                                                        -
-                                                    @endforelse
-                                                </td>
-                                                <td>
-                                                    @if ($detailTerpilih)
-                                                        <span class="badge bg-success-subtle text-success">
-                                                            Terpilih
-                                                        </span>
-                                                    @else
-                                                        <span class="badge bg-secondary-subtle text-secondary">
-                                                            Belum Dipilih
-                                                        </span>
-                                                    @endif
-                                                </td>
+                                        @if ($krsBisaDiubah)
+                                            <td>
+                                                @if ($detailTerpilih)
+                                                    <form
+                                                        action="{{ route('mahasiswa.krs.hapus', $detailTerpilih->id) }}"
+                                                        method="POST"
+                                                        onsubmit="return confirm('Hapus kelas ini dari KRS?');"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
 
-                                                @if ($krsBisaDiubah)
-                                                    <td>
-                                                        @if ($detailTerpilih)
-                                                            <form
-                                                                action="{{ route('mahasiswa.krs.hapus', $detailTerpilih->id) }}"
-                                                                method="POST"
-                                                                onsubmit="return confirm('Hapus kelas ini dari KRS?');"
-                                                            >
-                                                                @csrf
-                                                                @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                            <i class="bi bi-trash"></i>
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                @elseif ($bolehAmbilTambahan)
+                                                    <form
+                                                        action="{{ route('mahasiswa.krs.tambah') }}"
+                                                        method="POST"
+                                                    >
+                                                        @csrf
+                                                        <input
+                                                            type="hidden"
+                                                            name="kelas_kuliah_id"
+                                                            value="{{ $kelas->id }}"
+                                                        >
 
-                                                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                                    <i class="bi bi-trash"></i>
-                                                                    Hapus
-                                                                </button>
-                                                            </form>
-                                                        @elseif ($bolehAmbilTambahan)
-                                                            <form
-                                                                action="{{ route('mahasiswa.krs.tambah') }}"
-                                                                method="POST"
-                                                            >
-                                                                @csrf
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="kelas_kuliah_id"
-                                                                    value="{{ $kelas->id }}"
-                                                                >
-
-                                                                <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                                    <i class="bi bi-plus-circle"></i>
-                                                                    Pilih
-                                                                </button>
-                                                            </form>
-                                                        @else
-                                                            <span class="text-muted small">
-                                                                Belum tersedia
-                                                            </span>
-                                                        @endif
-                                                    </td>
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                            <i class="bi bi-plus-circle"></i>
+                                                            Pilih
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-muted small">
+                                                        Belum tersedia
+                                                    </span>
                                                 @endif
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    @endforeach
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
+            </div>
+        </div>
+
+        {{-- Ketentuan Pengambilan Mata Kuliah --}}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-semibold mb-2">Ketentuan Pengambilan Mata Kuliah</h5>
+
+                <ul class="text-muted mb-0">
+                    <li>Mata kuliah semester berjalan menjadi prioritas utama.</li>
+                    <li>
+                        Mata kuliah semester berjalan wajib diambil pada kelas
+                        yang sesuai dengan kelas asal mahasiswa
+                        ({{ $mahasiswa->kelas_asal }}).
+                    </li>
+                    <li>
+                        Pengambilan SKS tidak boleh melebihi batas maksimal
+                        berdasarkan IP semester sebelumnya.
+                    </li>
+                    <li>
+                        Mata kuliah tambahan hanya dapat diambil setelah mata kuliah
+                        semester berjalan terpenuhi dan masih tersedia sisa SKS.
+                    </li>
+                    <li>
+                        Mata kuliah tambahan harus berasal dari program studi yang sama
+                        dan semester dengan jenis ganjil/genap yang sesuai.
+                    </li>
+                    <li>Setiap mata kuliah hanya dapat diambil dalam satu kelas paralel.</li>
+                </ul>
             </div>
         </div>
     @endif

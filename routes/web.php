@@ -5,7 +5,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dosen\DosenController;
 use App\Http\Controllers\Mahasiswa\AkademikController;
+use App\Http\Controllers\Mahasiswa\JadwalKuliahController;
 use App\Http\Controllers\Mahasiswa\KrsController;
+use App\Http\Controllers\Mahasiswa\RiwayatNilaiController;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
@@ -25,38 +27,42 @@ Route::get('/', function () {
     return view('landing.index');
 });
 
-// UI Showcase.
-Route::get('/ui-showcase', function () {
-    return view('showcase.design-system');
-});
+// Halaman pengembangan (UI showcase, layout test, components test).
+// Hanya aktif di lingkungan local/testing agar tidak terbuka untuk publik di produksi.
+if (app()->environment(['local', 'testing'])) {
+    // UI Showcase.
+    Route::get('/ui-showcase', function () {
+        return view('showcase.design-system');
+    });
 
-// Master Layout Test.
-Route::get('/layout-test', function () {
-    return view('showcase.layout-test');
-});
+    // Master Layout Test.
+    Route::get('/layout-test', function () {
+        return view('showcase.layout-test');
+    });
 
-// Components Showcase.
-Route::get('/components-test', function (Request $request) {
-    $items = collect(range(1, 30))
-        ->map(fn ($number) => ['id' => $number])
-        ->all();
+    // Components Showcase.
+    Route::get('/components-test', function (Request $request) {
+        $items = collect(range(1, 30))
+            ->map(fn ($number) => ['id' => $number])
+            ->all();
 
-    $page = LengthAwarePaginator::resolveCurrentPage();
-    $perPage = 10;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = 10;
 
-    $paginator = new LengthAwarePaginator(
-        array_slice($items, ($page - 1) * $perPage, $perPage),
-        count($items),
-        $perPage,
-        $page,
-        [
-            'path' => $request->url(),
-            'query' => $request->query(),
-        ]
-    );
+        $paginator = new LengthAwarePaginator(
+            array_slice($items, ($page - 1) * $perPage, $perPage),
+            count($items),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
-    return view('showcase.components', compact('paginator'));
-});
+        return view('showcase.components', compact('paginator'));
+    });
+}
 
 // Autentikasi.
 Route::middleware('guest')->group(function () {
@@ -138,6 +144,13 @@ Route::prefix('mahasiswa')
 
         Route::get('/akademik', [AkademikController::class, 'index'])
             ->name('akademik.index');
+
+        // Jadwal Kuliah dan Riwayat Nilai (halaman khusus).
+        Route::get('/jadwal-kuliah', [JadwalKuliahController::class, 'index'])
+            ->name('jadwal.index');
+
+        Route::get('/riwayat-nilai', [RiwayatNilaiController::class, 'index'])
+            ->name('riwayat-nilai.index');
 
         // Kartu Rencana Studi (KRS).
         Route::get('/krs', [KrsController::class, 'index'])

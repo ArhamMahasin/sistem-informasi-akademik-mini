@@ -14,6 +14,7 @@ use App\Models\ProgramStudi;
 use App\Models\RiwayatNilai;
 use App\Models\TahunAkademik;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,6 +32,9 @@ class DosenAksesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Bekukan waktu agar periode nilai pada data uji tetap terbuka kapan pun tes dijalankan.
+        Carbon::setTestNow('2026-12-16 10:00:00');
 
         $prodi = ProgramStudi::create([
             'kode_prodi' => 'IF',
@@ -149,6 +153,13 @@ class DosenAksesTest extends TestCase
             route('dosen.kelas.nilai.simpan', $this->kelas->id),
             $this->dataNilai($komponen)
         )->assertRedirect(route('dosen.kelas.nilai', $this->kelas->id));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     public function test_dosen_dapat_membuka_halaman_kelas(): void

@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Input dan Ubah Nilai')
@@ -29,9 +28,9 @@
         </div>
     @endif
 
-    @if (!$kelas->tahunAkademik || !$kelas->tahunAkademik->nilai_dibuka)
+    @if (!$kelas->tahunAkademik || !$kelas->tahunAkademik->nilaiSedangDibuka())
         <div class="alert alert-warning">
-            Periode input nilai belum dibuka oleh administrator.
+            Periode input nilai sedang ditutup oleh administrator.
         </div>
     @elseif ($detailKrs->isEmpty())
         <div class="alert alert-info">

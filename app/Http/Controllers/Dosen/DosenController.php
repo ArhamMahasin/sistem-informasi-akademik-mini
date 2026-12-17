@@ -39,18 +39,12 @@ class DosenController extends Controller
 
     private function pastikanPeriodeNilaiTerbuka(KelasKuliah $kelas): void
     {
+        // Satu aturan yang sama dengan pengaturan admin: semester harus aktif,
+        // periode dibuka, kedua tanggal terisi, dan waktu sekarang ada di antaranya.
         $tahun = $kelas->tahunAkademik;
 
-        if (!$tahun || !$tahun->nilai_dibuka) {
-            abort(403, 'Periode input nilai belum dibuka.');
-        }
-
-        if ($tahun->tanggal_mulai_nilai && now()->lt($tahun->tanggal_mulai_nilai)) {
-            abort(403, 'Periode input nilai belum dimulai.');
-        }
-
-        if ($tahun->tanggal_selesai_nilai && now()->gt($tahun->tanggal_selesai_nilai)) {
-            abort(403, 'Periode input nilai sudah berakhir.');
+        if (!$tahun || !$tahun->nilaiSedangDibuka()) {
+            abort(403, 'Periode input nilai sedang ditutup.');
         }
     }
 
@@ -111,7 +105,7 @@ class DosenController extends Controller
                 $query->where('status_aktif', true);
             })
             ->with(['kelasKuliah.mataKuliah', 'kelasKuliah.tahunAkademik'])
-            ->orderByRaw("FIELD(hari, 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu')")
+            ->orderByRaw("CASE hari WHEN 'Senin' THEN 1 WHEN 'Selasa' THEN 2 WHEN 'Rabu' THEN 3 WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 WHEN 'Sabtu' THEN 6 WHEN 'Minggu' THEN 7 ELSE 99 END")
             ->orderBy('jam_mulai')
             ->paginate(10);
 

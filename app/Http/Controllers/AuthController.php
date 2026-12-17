@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -33,11 +35,26 @@ class AuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
+        // Batasi percobaan login: maksimal 5 kali per menit untuk kombinasi username + IP.
+        $kunci = Str::lower($credentials['username']).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            $detik = RateLimiter::availableIn($kunci);
+
+            throw ValidationException::withMessages([
+                'username' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik.",
+            ]);
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($kunci, 60);
+
             throw ValidationException::withMessages([
                 'username' => 'Username atau password yang dimasukkan salah.',
             ]);
         }
+
+        RateLimiter::clear($kunci);
 
         $request->session()->regenerate();
 

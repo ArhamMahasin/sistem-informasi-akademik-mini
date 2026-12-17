@@ -1,4 +1,3 @@
-
 <aside class="sidebar" id="sidebar">
 
     <style>
@@ -190,29 +189,29 @@
                     <span>Dashboard</span>
                 </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('admin.users.index') }}"
+                   class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">♙</span>
                     <span>Data Pengguna</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('admin.akademik.program-studi.index') }}"
+                   class="sidebar-link {{ request()->routeIs('admin.akademik.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">▦</span>
                     <span>Data Akademik</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('admin.pengaturan.tahun-akademik.index') }}"
+                   class="sidebar-link {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">⚙</span>
                     <span>Pengaturan Akademik</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('admin.laporan.index') }}"
+                   class="sidebar-link {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">▤</span>
                     <span>Laporan</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
             @elseif (Auth::user()->role === 'dosen')
 
@@ -264,23 +263,23 @@
                     <span>Informasi Akademik</span>
                 </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('mahasiswa.krs.index') }}"
+                   class="sidebar-link {{ request()->routeIs('mahasiswa.krs.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">▤</span>
                     <span>Kartu Rencana Studi</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('mahasiswa.jadwal.index') }}"
+                   class="sidebar-link {{ request()->routeIs('mahasiswa.jadwal.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">◷</span>
                     <span>Jadwal Kuliah</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
-                <div class="sidebar-link disabled">
+                <a href="{{ route('mahasiswa.riwayat-nilai.index') }}"
+                   class="sidebar-link {{ request()->routeIs('mahasiswa.riwayat-nilai.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">▦</span>
                     <span>Riwayat Nilai</span>
-                    <span class="sidebar-badge">Segera</span>
-                </div>
+                </a>
 
             @endif
 

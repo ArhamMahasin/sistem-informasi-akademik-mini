@@ -39,7 +39,7 @@
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4" id="jadwal-kuliah">
         <div class="card-body p-4">
             <h5 class="fw-semibold mb-3">Jadwal Kuliah</h5>
 
@@ -80,7 +80,7 @@
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm" id="riwayat-nilai">
         <div class="card-body p-4">
             <h5 class="fw-semibold mb-3">Riwayat Nilai</h5>
 

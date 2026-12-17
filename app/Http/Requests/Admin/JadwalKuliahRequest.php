@@ -73,6 +73,19 @@ class JadwalKuliahRequest extends FormRequest
                 ->when($self, fn ($q) => $q->where('id', '!=', $self))
                 ->get();
 
+            // Jadwal baru tidak boleh bentrok dengan kelas lain milik mahasiswa terdaftar.
+            $bentrokMahasiswa = JadwalKuliah::query()
+                ->where('hari', $this->input('hari'))
+                ->where('jam_mulai', '<', $selesai)
+                ->where('jam_selesai', '>', $mulai)
+                ->where('kelas_kuliah_id', '!=', $kelasId)
+                ->whereHas('kelasKuliah.detailKrs.krs.detailKrs', fn ($q) => $q->where('kelas_kuliah_id', $kelasId))
+                ->exists();
+
+            if ($bentrokMahasiswa) {
+                $validator->errors()->add('jam_mulai', 'Jadwal ini bentrok dengan kelas lain di KRS mahasiswa yang terdaftar.');
+            }
+
             foreach ($beririsan as $lain) {
                 $keterangan = sprintf(
                     '%s kelas %s (%s–%s, %s)',

@@ -38,6 +38,23 @@ class MataKuliahRequest extends FormRequest
         ];
     }
 
+    public function after(): array
+    {
+        return [function ($validator) {
+            $mk = $this->route('mataKuliah');
+
+            if (! $mk || ! $mk->kelasKuliah()->whereHas('detailKrs')->exists()) {
+                return;
+            }
+
+            foreach (['sks', 'semester', 'program_studi_id'] as $kolom) {
+                if ((int) $this->input($kolom) !== (int) $mk->$kolom) {
+                    $validator->errors()->add($kolom, 'Tidak dapat diubah karena mata kuliah sudah dipakai pada KRS.');
+                }
+            }
+        }];
+    }
+
     public function attributes(): array
     {
         return [

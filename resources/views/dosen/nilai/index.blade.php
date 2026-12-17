@@ -96,7 +96,6 @@
                                                     max="100"
                                                     step="0.01"
                                                     value="{{ old("nilai.$id.$field", $nilai?->$field) }}"
-                                                    required
                                                 >
                                             </td>
                                         @endforeach

@@ -38,8 +38,12 @@ class AuthController extends Controller
         // Batasi percobaan login: maksimal 5 kali per menit untuk kombinasi username + IP.
         $kunci = Str::lower($credentials['username']).'|'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($kunci, 5)) {
-            $detik = RateLimiter::availableIn($kunci);
+        // Batas tambahan per IP: mencegah satu password dicoba ke banyak akun.
+        $kunciIp = 'login-ip|'.$request->ip();
+        $kenaIp = RateLimiter::tooManyAttempts($kunciIp, 30);
+
+        if ($kenaIp || RateLimiter::tooManyAttempts($kunci, 5)) {
+            $detik = RateLimiter::availableIn($kenaIp ? $kunciIp : $kunci);
 
             throw ValidationException::withMessages([
                 'username' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik.",
@@ -48,6 +52,7 @@ class AuthController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($kunci, 60);
+            RateLimiter::hit($kunciIp, 60);
 
             throw ValidationException::withMessages([
                 'username' => 'Username atau password yang dimasukkan salah.',

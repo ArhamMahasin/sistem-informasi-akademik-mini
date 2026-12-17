@@ -188,7 +188,7 @@ class DashboardController extends Controller
                 $d->krs?->tahunAkademik?->tanggal_mulai?->format('Y-m-d') ?? '0000-00-00',
                 $d->id
             ))
-            ->unique(fn ($d) => $d->kelasKuliah->mataKuliah->id);
+            ->unique(fn ($d) => $d->kelasKuliah->mataKuliah->id)
             ->filter(fn ($d) => $d->nilai->bobot !== null);
 
         $totalSks = $detailBernilai->sum(fn ($d) => $d->kelasKuliah->mataKuliah->sks);

@@ -110,6 +110,17 @@
                 </div>
 
                 <div class="mb-4">
+                    <label for="current_password" class="form-label fw-semibold">
+                        Password Lama (wajib jika mengganti password)
+                    </label>
+                    <input type="password" name="current_password" id="current_password"
+                        class="form-control @error('current_password') is-invalid @enderror">
+                    @error('current_password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-4">
                     <label for="password" class="form-label fw-semibold">
                         Password Baru
                     </label>

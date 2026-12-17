@@ -179,6 +179,7 @@ class UserController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
+            'current_password' => ['exclude_without:password', 'required', 'current_password'],
             'password' => [
                 'nullable',
                 'string',
@@ -189,6 +190,8 @@ class UserController extends Controller
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
+
+        unset($validated['current_password']);
 
         $user->update($validated);
 

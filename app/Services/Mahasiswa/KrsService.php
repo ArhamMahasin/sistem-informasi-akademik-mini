@@ -234,6 +234,7 @@ class KrsService
                 $this->gagal('Tidak ada periode akademik yang aktif.');
             }
 
+            $this->pastikanMahasiswaAktif($mahasiswa);
             $this->pastikanPeriodeKrsDibuka($tahunAktif);
 
             $krs = $this->ambilAtauBuatDraft($mahasiswa, $tahunAktif);
@@ -383,6 +384,7 @@ class KrsService
                 $this->gagal('Tidak ada periode akademik yang aktif.');
             }
 
+            $this->pastikanMahasiswaAktif($mahasiswa);
             $this->pastikanPeriodeKrsDibuka($tahunAktif);
 
             $krs = $mahasiswa->krs()
@@ -443,6 +445,7 @@ class KrsService
                 $this->gagal('Tidak ada periode akademik yang aktif.');
             }
 
+            $this->pastikanMahasiswaAktif($mahasiswa);
             $this->pastikanPeriodeKrsDibuka($tahunAktif);
 
             $krs = $mahasiswa->krs()
@@ -560,6 +563,14 @@ class KrsService
                 'status' => 'disimpan',
             ]);
         });
+    }
+
+    private function pastikanMahasiswaAktif(Mahasiswa $mahasiswa): void
+    {
+        // Baca ulang dari database agar status terbaru yang dipakai.
+        if ($mahasiswa->fresh()?->status !== 'Aktif') {
+            $this->gagal('Hanya mahasiswa berstatus Aktif yang dapat mengubah KRS.');
+        }
     }
 
     /**

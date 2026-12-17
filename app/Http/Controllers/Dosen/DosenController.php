@@ -165,6 +165,11 @@ class DosenController extends Controller
         $this->pastikanDosenMengampu($kelas);
         $this->pastikanPeriodeNilaiTerbuka($kelas);
 
+        // Mahasiswa yang kelima kolomnya kosong dilewati (diisi belakangan).
+        $request->merge(['nilai' => collect((array) $request->input('nilai'))
+            ->reject(fn ($baris) => collect((array) $baris)->every(fn ($v) => $v === null || $v === ''))
+            ->all()]);
+
         $validated = $request->validate([
             'nilai' => ['required', 'array'],
             'nilai.*.nilai_kehadiran' => ['required', 'numeric', 'min:0', 'max:100'],

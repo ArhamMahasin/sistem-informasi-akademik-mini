@@ -73,6 +73,10 @@ class KenaikanSemesterController extends Controller
             return back()->with('warning', 'Belum ada semester aktif. Tentukan semester aktif terlebih dahulu.');
         }
 
+        if ($aktif->krsSedangDibuka()) {
+            return back()->with('warning', 'Tutup periode KRS terlebih dahulu sebelum menaikkan semester.');
+        }
+
         $pesanSudahJalan = "Kenaikan semester untuk {$aktif->label} sudah pernah dijalankan dan tidak dapat diulang.";
 
         if (DB::table('kenaikan_semester')->where('tahun_akademik_id', $aktif->id)->exists()) {

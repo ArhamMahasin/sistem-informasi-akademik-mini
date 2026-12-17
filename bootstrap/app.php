@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Sesi lain otomatis keluar setelah password diubah/direset.
+        $middleware->authenticateSessions();
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
         ]);

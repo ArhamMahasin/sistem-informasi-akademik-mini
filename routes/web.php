@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\AkunAkademikController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dosen\DosenController;
@@ -92,6 +93,13 @@ Route::prefix('admin')
 
         Route::put('/users/profile', [UserController::class, 'updateProfile'])
             ->name('users.profile.update');
+
+        // Data mahasiswa dan dosen.
+        foreach (['mahasiswa', 'dosen'] as $jenis) {
+            Route::resource($jenis, AkunAkademikController::class)
+                ->except(['index', 'show'])
+                ->parameters([$jenis => 'id']);
+        }
 
         // Manajemen akun pengguna.
         Route::resource('users', UserController::class)

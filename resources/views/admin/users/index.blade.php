@@ -2,39 +2,27 @@
 
 @section('title', 'Akun Pengguna')
 
-@section('sidebar-menu')
-    <div class="mb-3">
-        <small class="text-secondary fw-semibold">MENU ADMIN</small>
-    </div>
-
-    <a href="{{ route('admin.dashboard') }}"
-        class="btn {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
-        Dashboard
-    </a>
-
-    <a href="{{ route('admin.users.index') }}"
-        class="btn {{ request()->routeIs('admin.users.*') ? 'btn-primary' : 'btn-light' }} w-100 text-start mb-2">
-        Akun Pengguna
-    </a>
-@endsection
-
 @section('content')
 <div class="container-fluid px-0">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">Akun Pengguna</h2>
-            <p class="text-muted mb-0">Kelola akun dan kredensial pengguna sistem.</p>
-        </div>
-
-        <div class="d-flex gap-2">
+    <x-page-header
+        title="Akun Pengguna"
+        description="Kelola akun dan kredensial pengguna sistem."
+    >
+        <x-slot:actions>
             <a href="{{ route('admin.users.profile') }}" class="btn btn-outline-secondary">
                 Profil Saya
             </a>
-            <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i> Tambah Akun Admin
-            </a>
-        </div>
-    </div>
+
+            <details class="position-relative">
+                <summary class="btn btn-primary">+ Tambah Pengguna</summary>
+                <div class="list-group position-absolute end-0 mt-1 shadow" style="z-index: 10; min-width: 12rem;">
+                    <a class="list-group-item list-group-item-action" href="{{ route('admin.mahasiswa.create') }}">Mahasiswa</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('admin.dosen.create') }}">Dosen</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('admin.users.create') }}">Admin</a>
+                </div>
+            </details>
+        </x-slot:actions>
+    </x-page-header>
 
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -48,6 +36,10 @@
             {{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
+    @endif
+
+    @if(session('warning'))
+        <div class="alert alert-warning">{{ session('warning') }}</div>
     @endif
 
     @if($errors->any())
@@ -150,14 +142,14 @@
 
                             <td class="text-end text-nowrap">
                                 <a
-                                    href="{{ route('admin.users.edit', $user) }}"
+                                    href="{{ $identitas ? route("admin.{$user->role}.edit", $identitas->id) : route('admin.users.edit', $user) }}"
                                     class="btn btn-sm btn-warning"
                                 >
                                     Edit
                                 </a>
 
                                 <form
-                                    action="{{ route('admin.users.destroy', $user) }}"
+                                    action="{{ $identitas ? route("admin.{$user->role}.destroy", $identitas->id) : route('admin.users.destroy', $user) }}"
                                     method="POST"
                                     class="d-inline"
                                     onsubmit="return confirm('Yakin ingin menghapus akun ini?')"

@@ -3,19 +3,6 @@
 
 @section('title', 'UI Components Showcase')
 
-@section('sidebar-menu')
-    <a href="/" class="sidebar-link">
-        UI Showcase
-    </a>
-
-    <a href="/layout-test" class="sidebar-link">
-        Layout Test
-    </a>
-
-    <a href="/components-test" class="sidebar-link active">
-        Components Showcase
-    </a>
-@endsection
 
 @section('content')
 

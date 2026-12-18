@@ -36,6 +36,9 @@ Route::middleware(['auth', 'role:admin'])
                     ->except('show')
                     ->parameters(['mata-kuliah' => 'mataKuliah']);
 
+                Route::post('kelas-kuliah/{kelasKuliah}/koreksi-nilai', [KelasKuliahController::class, 'koreksiNilai'])
+                    ->name('kelas-kuliah.koreksi-nilai');
+
                 Route::resource('kelas-kuliah', KelasKuliahController::class)
                     ->except('show')
                     ->parameters(['kelas-kuliah' => 'kelasKuliah']);

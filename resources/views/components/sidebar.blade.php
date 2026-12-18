@@ -190,7 +190,7 @@
                 </a>
 
                 <a href="{{ route('admin.users.index') }}"
-                   class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                   class="sidebar-link {{ request()->routeIs('admin.users.*', 'admin.mahasiswa.*', 'admin.dosen.*') ? 'active' : '' }}">
                     <span class="sidebar-icon">♙</span>
                     <span>Data Pengguna</span>
                 </a>

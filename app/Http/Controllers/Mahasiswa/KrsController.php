@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Mahasiswa;
 
+use Illuminate\Support\Facades\DB;
+use App\Models\KelasKuliah;
 use App\Http\Controllers\Controller;
 use App\Services\Mahasiswa\KrsService;
 use Illuminate\Contracts\View\View;
@@ -96,9 +98,12 @@ class KrsController extends Controller
 
     public function tambah(Request $request, KrsService $krsService): RedirectResponse
     {
+        $request->merge(['kelas_kuliah_id' => (array) $request->input('kelas_kuliah_id')]);
+
         $validated = $request->validate([
-            'kelas_kuliah_id' => ['required', 'integer', 'exists:kelas_kuliah,id'],
-        ]);
+            'kelas_kuliah_id' => ['required', 'array', 'max:20'],
+            'kelas_kuliah_id.*' => ['integer', 'distinct', 'exists:kelas_kuliah,id'],
+        ], ['kelas_kuliah_id.required' => 'Centang minimal satu kelas.']);
 
         $mahasiswa = Auth::user()->mahasiswa;
 
@@ -106,10 +111,16 @@ class KrsController extends Controller
             abort(404, 'Data mahasiswa tidak ditemukan.');
         }
 
-        $krsService->tambahKelas(
-            $mahasiswa,
-            (int) $validated['kelas_kuliah_id']
-        );
+        // Mata kuliah wajib diproses lebih dulu. Jika satu gagal, semuanya dibatalkan.
+        $kelasDipilih = KelasKuliah::with('mataKuliah')
+            ->findMany($validated['kelas_kuliah_id'])
+            ->sortBy(fn ($kelas) => (int) $kelas->mataKuliah->semester === (int) $mahasiswa->semester_berjalan ? 0 : 1);
+
+        DB::transaction(function () use ($kelasDipilih, $mahasiswa, $krsService) {
+            foreach ($kelasDipilih as $kelas) {
+                $krsService->tambahKelas($mahasiswa, $kelas->id);
+            }
+        });
 
         return redirect()
             ->route('mahasiswa.krs.index')

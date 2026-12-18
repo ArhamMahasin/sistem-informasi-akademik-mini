@@ -3,23 +3,6 @@
 
 @section('title', 'Dashboard Preview | SIA Mini')
 
-@section('sidebar-menu')
-    <div class="mb-3">
-        <small class="text-secondary fw-semibold">MENU UTAMA</small>
-    </div>
-
-    <a href="#" class="btn btn-primary w-100 text-start mb-2">
-        Dashboard
-    </a>
-
-    <a href="#" class="btn btn-light w-100 text-start mb-2">
-        Data Akademik
-    </a>
-
-    <a href="#" class="btn btn-light w-100 text-start mb-2">
-        Pengaturan
-    </a>
-@endsection
 
 @section('content')
 

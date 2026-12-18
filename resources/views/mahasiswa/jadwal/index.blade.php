@@ -54,10 +54,22 @@
                     <h5 class="fw-semibold mb-3">{{ $hari }}</h5>
 
                     <div class="table-responsive">
-                        <table class="table align-middle mb-0">
+                        <table
+                            class="table align-middle mb-0 w-100"
+                            style="table-layout: fixed; min-width: 850px;"
+                        >
+                            <colgroup>
+                                <col style="width: 13%">
+                                <col style="width: 27%">
+                                <col style="width: 8%">
+                                <col style="width: 22%">
+                                <col style="width: 20%">
+                                <col style="width: 10%">
+                            </colgroup>
+
                             <thead>
                                 <tr>
-                                    <th style="width: 130px">Waktu</th>
+                                    <th>Waktu</th>
                                     <th>Mata Kuliah</th>
                                     <th>Kelas</th>
                                     <th>Dosen</th>
@@ -71,13 +83,13 @@
                                         <td class="fw-semibold">
                                             {{ substr($jadwal->jam_mulai, 0, 5) }} &ndash; {{ substr($jadwal->jam_selesai, 0, 5) }}
                                         </td>
-                                        <td>
+                                        <td class="text-break">
                                             {{ $jadwal->nama_mk }}
                                             <div class="text-muted small">{{ $jadwal->kode_mk }}</div>
                                         </td>
                                         <td>{{ $jadwal->kelas }}</td>
-                                        <td>{{ $jadwal->dosen ?? '-' }}</td>
-                                        <td>{{ $jadwal->ruangan ?? '-' }}</td>
+                                        <td class="text-break">{{ $jadwal->dosen ?? '-' }}</td>
+                                        <td class="text-break">{{ $jadwal->ruangan ?? '-' }}</td>
                                         <td class="text-end">{{ $jadwal->sks }}</td>
                                     </tr>
                                 @endforeach

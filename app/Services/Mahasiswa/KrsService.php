@@ -61,15 +61,14 @@ class KrsService
         Mahasiswa $mahasiswa,
         TahunAkademik $tahunAktif
     ): ?float {
-        $periodeSebelumnya = $this->getPeriodeSebelumnya($tahunAktif);
-
-        if (!$periodeSebelumnya) {
-            return null;
-        }
-
+        // Memakai semester terakhir yang diikuti: mahasiswa yang cuti tidak
+        // otomatis dianggap mahasiswa baru.
         $krsSebelumnya = $mahasiswa->krs()
-            ->where('tahun_akademik_id', $periodeSebelumnya->id)
+            ->whereHas('tahunAkademik', fn ($q) => $q->where('tanggal_mulai', '<', $tahunAktif->tanggal_mulai))
             ->where('status', 'disimpan')
+            ->join('tahun_akademik', 'tahun_akademik.id', '=', 'krs.tahun_akademik_id')
+            ->orderByDesc('tahun_akademik.tanggal_mulai')
+            ->select('krs.*')
             ->with([
                 'detailKrs.kelasKuliah.mataKuliah',
                 'detailKrs.nilai',
@@ -341,6 +340,16 @@ class KrsService
                 }
             }
 
+            // Mata kuliah semester atas mensyaratkan IP semester sebelumnya minimal 3,00.
+            if ((int) $mataKuliah->semester > (int) $mahasiswa->semester_berjalan
+                && ($ipSebelumnya === null || $ipSebelumnya < 3.00)) {
+                $this->gagal('Mata kuliah semester atas hanya dapat diambil jika IP semester sebelumnya minimal 3,00.');
+            }
+
+            if ($kelas->jadwalKuliah->isEmpty()) {
+                $this->gagal('Kelas ini belum memiliki jadwal sehingga belum dapat dipilih.');
+            }
+
             $totalSksSekarang = $this->hitungTotalSks($krs);
             $totalSksBaru = $totalSksSekarang + (int) $mataKuliah->sks;
 
@@ -350,8 +359,7 @@ class KrsService
                 );
             }
 
-            $jumlahTerdaftar = DetailKrs::where('kelas_kuliah_id', $kelas->id)
-                ->count();
+            $jumlahTerdaftar = $this->hitungKursiTerisi($kelas->id, $tahunAktif, $krs->id);
 
             if ($jumlahTerdaftar >= min(
                 (int) $kelas->kapasitas,
@@ -527,13 +535,17 @@ class KrsService
                 $this->gagal("Total SKS melebihi batas maksimal {$batasSks} SKS.");
             }
 
+            if ($krs->detailKrs->contains(fn ($d) => $d->kelasKuliah->jadwalKuliah->isEmpty())) {
+                $this->gagal('KRS berisi kelas yang belum memiliki jadwal.');
+            }
+
             foreach ($krs->detailKrs as $detail) {
                 $kelas = KelasKuliah::whereKey($detail->kelas_kuliah_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $jumlahTerdaftar = DetailKrs::where('kelas_kuliah_id', $kelas->id)
-                    ->count();
+                // Kursi milik mahasiswa lain ditambah kursi untuk KRS ini.
+                $jumlahTerdaftar = $this->hitungKursiTerisi($kelas->id, $tahunAktif, $krs->id) + 1;
 
                 if ($jumlahTerdaftar > min(
                     (int) $kelas->kapasitas,
@@ -563,6 +575,20 @@ class KrsService
                 'status' => 'disimpan',
             ]);
         });
+    }
+
+    /**
+     * Kursi terisi: KRS tersimpan, ditambah draft yang diubah pada periode KRS berjalan.
+     * Draft lama dari periode yang sudah ditutup tidak lagi menahan kursi.
+     */
+    private function hitungKursiTerisi(int $kelasId, TahunAkademik $tahun, int $kecualiKrsId): int
+    {
+        return DetailKrs::where('kelas_kuliah_id', $kelasId)
+            ->where('krs_id', '!=', $kecualiKrsId)
+            ->whereHas('krs', fn ($q) => $q->where(fn ($w) => $w
+                ->where('status', 'disimpan')
+                ->orWhere('updated_at', '>=', $tahun->tanggal_mulai_krs)))
+            ->count();
     }
 
     private function pastikanMahasiswaAktif(Mahasiswa $mahasiswa): void

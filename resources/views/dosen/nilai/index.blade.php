@@ -28,7 +28,7 @@
         </div>
     @endif
 
-    @if (!$kelas->tahunAkademik || !$kelas->tahunAkademik->nilaiSedangDibuka())
+    @if (!$kelas->koreksiNilaiDibuka() && (!$kelas->tahunAkademik || !$kelas->tahunAkademik->nilaiSedangDibuka()))
         <div class="alert alert-warning">
             Periode input nilai sedang ditutup oleh administrator.
         </div>

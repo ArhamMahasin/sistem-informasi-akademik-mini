@@ -65,6 +65,19 @@ class KrsTest extends TestCase
             'tanggal_mulai_krs' => '2026-12-01 00:00:00',
             'tanggal_selesai_krs' => '2026-12-31 23:59:59',
         ]);
+
+        // Kelas hanya bisa dipilih jika berjadwal: beri tiap kelas uji slot sendiri.
+        $dosenSlot = \App\Models\Dosen::create([
+            'user_id' => User::factory()->dosen()->create(['username' => 'dosen.slot'])->id,
+            'nidn' => '999999', 'nama' => 'Dosen Slot', 'program_studi_id' => $this->programStudi->id,
+        ]);
+        $jam = 0;
+        KelasKuliah::created(function (KelasKuliah $kelas) use ($dosenSlot, &$jam) {
+            \App\Models\JadwalKuliah::create([
+                'kelas_kuliah_id' => $kelas->id, 'dosen_id' => $dosenSlot->id, 'hari' => 'Sabtu',
+                'jam_mulai' => sprintf('%02d:00:00', $jam), 'jam_selesai' => sprintf('%02d:00:00', ++$jam), 'ruangan' => 'R-Uji',
+            ]);
+        });
     }
 
     protected function tearDown(): void
@@ -244,6 +257,8 @@ class KrsTest extends TestCase
 
     public function test_mahasiswa_dapat_mengambil_mata_kuliah_tambahan_setelah_seluruh_mata_kuliah_wajib_dipilih(): void
     {
+        $this->beriIpBagus();
+
         $kelasWajib = $this->buatKelas(
             'IF101',
             'Algoritma dan Pemrograman',
@@ -651,6 +666,8 @@ class KrsTest extends TestCase
 
     public function test_mahasiswa_dapat_memilih_kelas_lain_untuk_mata_kuliah_tambahan(): void
     {
+        $this->beriIpBagus();
+
         $kelasWajib = $this->buatKelas(
             'IF101',
             'Algoritma dan Pemrograman',
@@ -722,6 +739,26 @@ class KrsTest extends TestCase
         $response->assertSessionHasErrors('krs');
 
         $this->assertSame('draft', $krs->fresh()->status);
+    }
+
+    /** Memberi IP 4,00 pada semester sebelumnya agar boleh mengambil semester atas. */
+    private function beriIpBagus(): void
+    {
+        $lalu = TahunAkademik::create([
+            'tahun_akademik' => '2025/2026', 'semester' => 'Genap',
+            'tanggal_mulai' => '2026-02-01', 'tanggal_selesai' => '2026-07-31', 'status_aktif' => false,
+        ]);
+        $mk = MataKuliah::create([
+            'kode_mk' => 'LALU1', 'nama_mk' => 'Semester Lalu',
+            'program_studi_id' => $this->programStudi->id, 'semester' => 2, 'sks' => 3,
+        ]);
+        $kelas = KelasKuliah::create([
+            'mata_kuliah_id' => $mk->id, 'tahun_akademik_id' => $lalu->id, 'nama_kelas' => 'A', 'kapasitas' => 35,
+        ]);
+        $mahasiswa = \App\Models\Mahasiswa::where('user_id', $this->user->id)->firstOrFail();
+        $krs = $mahasiswa->krs()->create(['tahun_akademik_id' => $lalu->id, 'status' => 'disimpan', 'total_sks' => 3]);
+        $krs->detailKrs()->create(['kelas_kuliah_id' => $kelas->id])
+            ->nilai()->create(['nilai_akhir' => 90, 'nilai_huruf' => 'A', 'bobot' => 4]);
     }
 
     private function buatKelas(

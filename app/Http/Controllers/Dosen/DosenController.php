@@ -43,6 +43,10 @@ class DosenController extends Controller
         // periode dibuka, kedua tanggal terisi, dan waktu sekarang ada di antaranya.
         $tahun = $kelas->tahunAkademik;
 
+        if ($kelas->koreksiNilaiDibuka()) {
+            return;
+        }
+
         if (!$tahun || !$tahun->nilaiSedangDibuka()) {
             abort(403, 'Periode input nilai sedang ditutup.');
         }
@@ -80,8 +84,9 @@ class DosenController extends Controller
     public function kelas(): View
     {
         $kelas = $this->kelasDosen()
-            ->whereHas('tahunAkademik', function ($query) {
-                $query->where('status_aktif', true);
+            ->where(function ($query) {
+                $query->whereHas('tahunAkademik', fn ($t) => $t->where('status_aktif', true))
+                    ->orWhere('koreksi_nilai_sampai', '>', now());
             })
             ->with(['mataKuliah', 'tahunAkademik', 'jadwalKuliah'])
             ->withCount([

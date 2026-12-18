@@ -21,7 +21,14 @@ class KelasKuliah extends Model
     {
         return [
             'kapasitas' => 'integer',
+            'koreksi_nilai_sampai' => 'datetime',
         ];
+    }
+
+    /** True jika admin sedang mengizinkan koreksi nilai untuk kelas ini. */
+    public function koreksiNilaiDibuka(): bool
+    {
+        return $this->koreksi_nilai_sampai !== null && $this->koreksi_nilai_sampai->isFuture();
     }
 
     public function mataKuliah(): BelongsTo

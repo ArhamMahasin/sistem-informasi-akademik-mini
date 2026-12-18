@@ -16,6 +16,17 @@ use Illuminate\View\View;
  */
 class KelasKuliahController extends Controller
 {
+    /** Membuka (7 hari) atau menutup izin koreksi nilai untuk kelas semester lama. */
+    public function koreksiNilai(Request $request, KelasKuliah $kelasKuliah)
+    {
+        $buka = $request->boolean('buka');
+        $kelasKuliah->forceFill(['koreksi_nilai_sampai' => $buka ? now()->addDays(7) : null])->save();
+
+        return back()->with('success', $buka
+            ? 'Koreksi nilai dibuka selama 7 hari untuk kelas ini.'
+            : 'Koreksi nilai ditutup.');
+    }
+
     public function index(Request $request): View
     {
         $cari = trim((string) $request->query('cari'));
@@ -24,7 +35,12 @@ class KelasKuliahController extends Controller
 
         $kelasKuliah = KelasKuliah::query()
             ->with(['mataKuliah', 'tahunAkademik'])
-            ->withCount(['detailKrs', 'jadwalKuliah'])
+            ->withCount([
+                'detailKrs',
+                'jadwalKuliah',
+                'detailKrs as tersimpan_count' => fn ($q) => $q->whereHas('krs', fn ($k) => $k->where('status', 'disimpan')),
+                'detailKrs as draf_count' => fn ($q) => $q->whereHas('krs', fn ($k) => $k->where('status', '!=', 'disimpan')),
+            ])
             ->when($cari !== '', fn ($q) => $q->whereHas('mataKuliah', function ($m) use ($cari) {
                 $m->where('kode_mk', 'like', "%{$cari}%")
                     ->orWhere('nama_mk', 'like', "%{$cari}%");

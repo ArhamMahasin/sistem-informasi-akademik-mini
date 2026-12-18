@@ -83,11 +83,21 @@
                     </td>
                     <td>{{ $item->tahunAkademik->tahun_akademik }} {{ $item->tahunAkademik->semester }}</td>
                     <td class="text-center fw-semibold">{{ $item->nama_kelas }}</td>
-                    <td class="text-center">{{ $item->detail_krs_count }} / {{ $item->kapasitas }}</td>
+                    <td class="text-center">{{ $item->tersimpan_count }} tersimpan, {{ $item->draf_count }} draf / {{ $item->kapasitas }}</td>
                     <td class="text-center">{{ $item->jadwal_kuliah_count }}</td>
                     <td class="text-end text-nowrap">
                         <a href="{{ route('admin.akademik.jadwal-kuliah.create', ['kelas_kuliah_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary">+ Jadwal</a>
                         <a href="{{ route('admin.akademik.kelas-kuliah.edit', $item) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
+
+                        @if ($item->tersimpan_count > 0)
+                            <form action="{{ route('admin.akademik.kelas-kuliah.koreksi-nilai', $item) }}" method="POST" class="d-inline">
+                                @csrf
+                                <input type="hidden" name="buka" value="{{ $item->koreksiNilaiDibuka() ? 0 : 1 }}">
+                                <button type="submit" class="btn btn-sm btn-outline-warning">
+                                    {{ $item->koreksiNilaiDibuka() ? 'Tutup Koreksi Nilai' : 'Buka Koreksi Nilai' }}
+                                </button>
+                            </form>
+                        @endif
 
                         <form action="{{ route('admin.akademik.kelas-kuliah.destroy', $item) }}" method="POST" class="d-inline"
                               onsubmit="return confirm('Hapus kelas {{ $item->nama_kelas }} untuk {{ $item->mataKuliah->nama_mk }}? Jadwal kelas ini ikut terhapus.')">

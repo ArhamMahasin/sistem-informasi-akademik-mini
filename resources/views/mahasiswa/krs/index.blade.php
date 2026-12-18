@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Kartu Rencana Studi')
@@ -314,22 +313,12 @@
                                                         </button>
                                                     </form>
                                                 @else
-                                                    <form
-                                                        action="{{ route('mahasiswa.krs.tambah') }}"
-                                                        method="POST"
-                                                    >
-                                                        @csrf
-                                                        <input
-                                                            type="hidden"
-                                                            name="kelas_kuliah_id"
-                                                            value="{{ $kelas->id }}"
-                                                        >
-
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                            <i class="bi bi-plus-circle"></i>
-                                                            Pilih
-                                                        </button>
-                                                    </form>
+                                                    <label class="btn btn-sm btn-outline-primary">
+                                                        <input type="checkbox" class="form-check-input me-1" form="form-tambah"
+                                                            name="kelas_kuliah_id[]" value="{{ $kelas->id }}"
+                                                            @checked(in_array($kelas->id, (array) old('kelas_kuliah_id')))>
+                                                        Pilih
+                                                    </label>
                                                 @endif
                                             </td>
                                         @endif
@@ -339,12 +328,10 @@
                         </table>
                     </div>
                 @endif
-            </div>
-        </div>
 
-        {{-- Mata Kuliah Tambahan --}}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-4">
+                <hr class="my-4">
+
+                {{-- Mata Kuliah Tambahan --}}
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h5 class="fw-semibold mb-1">Mata Kuliah Tambahan</h5>
@@ -459,22 +446,12 @@
                                                         </button>
                                                     </form>
                                                 @elseif ($bolehAmbilTambahan)
-                                                    <form
-                                                        action="{{ route('mahasiswa.krs.tambah') }}"
-                                                        method="POST"
-                                                    >
-                                                        @csrf
-                                                        <input
-                                                            type="hidden"
-                                                            name="kelas_kuliah_id"
-                                                            value="{{ $kelas->id }}"
-                                                        >
-
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                            <i class="bi bi-plus-circle"></i>
-                                                            Pilih
-                                                        </button>
-                                                    </form>
+                                                    <label class="btn btn-sm btn-outline-primary">
+                                                        <input type="checkbox" class="form-check-input me-1" form="form-tambah"
+                                                            name="kelas_kuliah_id[]" value="{{ $kelas->id }}"
+                                                            @checked(in_array($kelas->id, (array) old('kelas_kuliah_id')))>
+                                                        Pilih
+                                                    </label>
                                                 @else
                                                     <span class="text-muted small">
                                                         Belum tersedia
@@ -488,6 +465,13 @@
                         </table>
                     </div>
                 @endif
+@if ($krs ? $krsBisaDiubah : ($tahunAktif && $periodeKrsDibuka))
+    <form id="form-tambah" method="POST" action="{{ route('mahasiswa.krs.tambah') }}"
+        class="text-end mt-3">
+        @csrf
+        <button type="submit" class="btn btn-primary">Tambahkan Kelas yang Dipilih</button>
+    </form>
+@endif
             </div>
         </div>
 

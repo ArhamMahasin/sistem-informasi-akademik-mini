@@ -13,12 +13,22 @@
         description="Lihat mata kuliah dan rencanakan pengambilan mata kuliah untuk semester berjalan."
     />
 
+    @if ($mahasiswa->status !== 'Aktif')
+        <div class="alert alert-warning">
+            Status Anda saat ini <strong>{{ $mahasiswa->status }}</strong>, sehingga KRS tidak dapat diubah.
+            Hubungi administrator jika status Anda perlu diperbarui.
+        </div>
+    @endif
+
     @php
         $kelasTerpilihIds = $krs?->detailKrs
             ->pluck('kelas_kuliah_id')
             ->all() ?? [];
 
-        $krsBisaDiubah = $periodeKrsDibuka
+        $mahasiswaAktif = $mahasiswa->status === 'Aktif';
+
+        $krsBisaDiubah = $mahasiswaAktif
+            && $periodeKrsDibuka
             && (!$krs || $krs->status === 'draft');
 
         $jumlahWajib = $kelasWajib->unique('mata_kuliah_id')->count();
@@ -465,7 +475,7 @@
                         </table>
                     </div>
                 @endif
-@if ($krs ? $krsBisaDiubah : ($tahunAktif && $periodeKrsDibuka))
+@if ($krs ? $krsBisaDiubah : ($tahunAktif && $periodeKrsDibuka && $mahasiswaAktif))
     <form id="form-tambah" method="POST" action="{{ route('mahasiswa.krs.tambah') }}"
         class="text-end mt-3">
         @csrf

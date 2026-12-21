@@ -1,777 +1,309 @@
 # Sistem Informasi Akademik Mini
 
-Aplikasi **Sistem Informasi Akademik Mini** merupakan proyek pengembangan aplikasi berbasis web untuk membantu pengelolaan kegiatan akademik di lingkungan perguruan tinggi.
+Aplikasi web untuk membantu pengelolaan kegiatan akademik perguruan tinggi: data akademik, Kartu Rencana Studi (KRS), jadwal kuliah, dan nilai mahasiswa.
 
-Proyek ini dikembangkan secara berkelompok oleh 7 anggota dari Program Studi Teknik Informatika, UIN Sunan Gunung Djati Bandung. Aplikasi dirancang untuk mendukung pengelolaan data akademik, Kartu Rencana Studi (KRS), jadwal perkuliahan, serta pengelolaan nilai mahasiswa.
+Dikembangkan secara berkelompok oleh 7 anggota Program Studi Teknik Informatika, UIN Sunan Gunung Djati Bandung, menggunakan **Laravel**, **MySQL**, dan **Bootstrap 5**, dengan kolaborasi melalui Git dan GitHub.
 
-Pengembangan menggunakan Laravel, MySQL, dan Bootstrap 5 dengan sistem kolaborasi kode sumber melalui Git dan GitHub.
+Repository: <https://github.com/ArhamMahasin/sistem-informasi-akademik-mini>
 
 ---
 
-## 1. Informasi Proyek
+## Daftar Isi
 
-| Keterangan         | Detail                         |
-| ------------------ | ------------------------------ |
-| Nama Proyek        | Sistem Informasi Akademik Mini |
-| Institusi          | UIN Sunan Gunung Djati Bandung |
-| Fakultas           | Sains dan Teknologi            |
-| Program Studi      | Teknik Informatika             |
-| Jumlah Anggota     | 7 orang                        |
-| Framework Backend  | Laravel                        |
-| Bahasa Pemrograman | PHP                            |
-| Database           | MySQL                          |
-| Frontend           | Blade, Bootstrap 5, JavaScript |
-| Version Control    | Git                            |
-| Repository         | GitHub                         |
-| Containerization   | Docker dan Docker Compose      |
-| Branch Utama       | `main`                         |
+1. [Ringkasan Proyek](#1-ringkasan-proyek)
+2. [Peran dan Fitur](#2-peran-dan-fitur)
+3. [Aturan Akademik](#3-aturan-akademik)
+4. [Struktur Database](#4-struktur-database)
+5. [Teknologi dan Desain](#5-teknologi-dan-desain)
+6. [Menjalankan Proyek](#6-menjalankan-proyek)
+7. [Pengujian](#7-pengujian)
+8. [Kolaborasi Git dan GitHub](#8-kolaborasi-git-dan-github)
+9. [Tim Pengembang](#9-tim-pengembang)
+10. [Keamanan](#10-keamanan)
+11. [Status Pengembangan](#11-status-pengembangan)
 
-**Repository GitHub:**
+---
 
-https://github.com/ArhamMahasin/sistem-informasi-akademik-mini
+## 1. Ringkasan Proyek
 
-## 2. Latar Belakang dan Tujuan
+| Keterangan       | Detail                                   |
+| ---------------- | ---------------------------------------- |
+| Nama proyek      | Sistem Informasi Akademik Mini           |
+| Institusi        | UIN Sunan Gunung Djati Bandung           |
+| Fakultas / Prodi | Sains dan Teknologi / Teknik Informatika |
+| Anggota          | 7 orang                                  |
+| Backend          | Laravel (PHP 8.4 atau lebih baru)        |
+| Database         | MySQL 8.4 (Docker)                       |
+| Frontend         | Blade, Bootstrap 5, JavaScript (Vite)    |
+| Branch utama     | `main`                                   |
 
-Pengelolaan kegiatan akademik membutuhkan sistem yang dapat membantu administrator, dosen, dan mahasiswa dalam mengakses serta mengelola informasi akademik.
+Arsitektur: satu proyek Laravel yang menggabungkan backend dan frontend melalui Blade (tanpa React atau API terpisah).
 
-Sistem Informasi Akademik Mini dikembangkan sebagai aplikasi berbasis web yang mengintegrasikan beberapa proses akademik dalam satu sistem.
-
-Tujuan pengembangan proyek ini adalah:
+Tujuan:
 
 1. Membantu administrator mengelola data akademik dan pengguna.
-2. Memudahkan mahasiswa dalam mengisi dan mengelola KRS.
-3. Memudahkan dosen dalam mengelola kelas dan memberikan nilai.
+2. Memudahkan mahasiswa mengisi dan mengelola KRS.
+3. Memudahkan dosen mengelola kelas dan memberikan nilai.
 4. Menyediakan informasi akademik mahasiswa secara terpusat.
-5. Menerapkan pengembangan aplikasi web menggunakan Laravel dan MySQL.
-6. Menerapkan kolaborasi pengembangan perangkat lunak menggunakan Git dan GitHub.
 
-## 3. Aktor dan Hak Akses Sistem
+---
 
-Sistem memiliki tiga jenis pengguna utama.
+## 2. Peran dan Fitur
 
-### 3.1 Administrator
+### Administrator
 
-Administrator bertanggung jawab mengelola keseluruhan data dan pengaturan akademik.
+- Dashboard dan laporan akademik.
+- **Data Pengguna**: satu halaman untuk semua akun. Tombol **+ Tambah Pengguna** menyediakan pilihan Mahasiswa, Dosen, atau Admin (akun dan profil dibuat sekaligus), serta ubah, hapus, dan reset password.
+- Data akademik: program studi, angkatan, mata kuliah, kelas kuliah, dan jadwal.
+- Pengaturan akademik: tahun akademik, semester aktif, periode KRS, periode nilai, dan kenaikan semester massal.
+- **Koreksi nilai semester lama**: tombol _Buka Koreksi Nilai_ pada kelas kuliah memberi izin 7 hari bagi dosen pengampu.
 
-Fitur yang direncanakan:
+### Dosen
 
-- Dashboard administrator.
-- Mengelola data mahasiswa.
-- Mengelola data dosen.
-- Mengelola program studi.
-- Mengelola angkatan.
-- Mengelola mata kuliah.
-- Mengelola kelas perkuliahan.
-- Mengelola jadwal dan ruangan.
-- Mengelola tahun akademik dan semester.
-- Mengatur semester aktif.
-- Mengatur periode pengisian KRS.
-- Mengatur periode pengubahan nilai.
-- Melihat pengajuan dan detail KRS mahasiswa.
-- Melakukan reset password pengguna.
-- Melakukan kenaikan semester mahasiswa secara massal.
-- Melihat laporan akademik.
+- Dashboard, kelas yang diampu, dan jadwal mengajar.
+- Daftar mahasiswa per kelas.
+- Input dan ubah nilai sesuai periode yang ditentukan admin.
+- Rekap nilai dan riwayat kelas yang pernah diajar.
+- Profil dan password.
 
-### 3.2 Dosen
+### Mahasiswa
 
-Dosen bertanggung jawab mengelola kegiatan perkuliahan dan memberikan penilaian kepada mahasiswa.
+- Dashboard: IP semester sebelumnya, IPK, dan total SKS.
+- Jadwal kuliah mingguan dan riwayat nilai.
+- **KRS**: centang beberapa kelas, lalu klik _Tambahkan Kelas yang Dipilih_ satu kali. Jika ada satu kelas yang gagal, seluruh pilihan dibatalkan. Setelah itu klik _Simpan KRS_.
+- Ubah atau batalkan KRS selama periode KRS dibuka.
+- Profil dan password.
 
-Fitur yang direncanakan:
+> KRS tidak memerlukan persetujuan Dosen Pembimbing Akademik (DPA) dan tidak menyediakan fitur cetak atau unduh.
 
-- Dashboard dosen.
-- Melihat kelas yang diampu.
-- Melihat jadwal mengajar.
-- Melihat daftar mahasiswa dalam kelas.
-- Menginput dan mengubah nilai mahasiswa sesuai periode yang ditentukan.
-- Melihat rekap nilai.
-- Melihat riwayat nilai kelas yang pernah diajar.
-- Mengelola profil dan password.
-- Logout.
+---
 
-### 3.3 Mahasiswa
+## 3. Aturan Akademik
 
-Mahasiswa menggunakan sistem untuk mengelola kebutuhan akademiknya.
+### 3.1 Pengambilan Mata Kuliah
 
-Fitur yang direncanakan:
+- Mahasiswa mengambil mata kuliah sesuai semester Ganjil atau Genap yang sedang aktif.
+- Mata kuliah semester berjalan diambil pada kelas asal mahasiswa.
+- Mata kuliah semester lebih rendah (mengulang) dapat diambil pada kelas A, B, C, atau D sesuai kuota dan jadwal.
+- **Mata kuliah semester atas** hanya dapat diambil jika **IP semester sebelumnya minimal 3,00**.
+- Hanya mahasiswa berstatus **Aktif** yang dapat mengubah KRS. Mahasiswa berstatus Cuti, Lulus, atau Nonaktif tetap dapat membuka halaman KRS, tetapi hanya untuk melihat dan akan melihat keterangan statusnya.
+- Kelas yang belum memiliki jadwal tidak dapat dipilih.
 
-- Dashboard mahasiswa.
-- Melihat IP semester sebelumnya.
-- Melihat IPK.
-- Melihat total SKS yang telah diselesaikan.
-- Melihat jadwal kuliah mingguan.
-- Melihat daftar mata kuliah.
-- Mengisi KRS.
-- Mengubah dan membatalkan KRS selama periode KRS masih dibuka.
-- Melihat KRS yang telah disimpan.
-- Melihat riwayat nilai.
-- Mengelola profil dan password.
-- Logout.
+### 3.2 Batas Maksimal SKS
 
-**Catatan:** Sistem tidak menggunakan persetujuan Dosen Pembimbing Akademik (DPA) untuk pengisian KRS.
+Ditentukan oleh IP dari **semester terakhir yang diikuti** (mahasiswa yang cuti tidak otomatis mendapat batas tertinggi).
 
-## 4. Aturan Bisnis dan Akademik
-
-Aturan berikut merupakan ketentuan yang telah disepakati sebagai acuan pengembangan sistem.
-
-### 4.1 Tahun Akademik dan Semester
-
-- Sistem menggunakan tahun akademik dan semester Ganjil/Genap.
-- Administrator menentukan tahun akademik dan semester yang sedang aktif.
-- Pengisian KRS hanya dapat dilakukan selama periode yang ditentukan administrator.
-
-### 4.2 Pengambilan Mata Kuliah
-
-- Mahasiswa hanya dapat mengambil mata kuliah yang sesuai dengan semester ganjil atau genap yang sedang aktif.
-- Mahasiswa dapat mengambil mata kuliah semester lebih tinggi apabila memenuhi ketentuan.
-- Mahasiswa dapat mengulang mata kuliah semester sebelumnya apabila mata kuliah tersebut sesuai dengan semester aktif.
-- Mata kuliah semester berjalan secara normal diambil pada kelas asal mahasiswa.
-- Mata kuliah semester lebih tinggi atau mata kuliah yang diulang dapat diambil pada kelas A, B, C, atau D sesuai ketersediaan kuota dan jadwal.
-
-### 4.3 Batas Maksimal SKS
-
-Batas maksimal SKS ditentukan berdasarkan IP semester sebelumnya.
-
-| IP Semester Sebelumnya | Maksimal SKS |
+| IP semester sebelumnya | Maksimal SKS |
 | ---------------------- | -----------: |
-| IP ≥ 3,00              |       24 SKS |
-| 2,50 ≤ IP < 3,00       |       21 SKS |
-| 2,00 ≤ IP < 2,50       |       18 SKS |
-| IP < 2,00              |       15 SKS |
-
-### 4.4 Pembagian Kelas
-
-- Setiap angkatan memiliki kelas A, B, C, dan D.
-- Setiap kelas memiliki kapasitas maksimal 35 mahasiswa.
-- Mahasiswa semester berjalan mengambil mata kuliah pada kelas asalnya.
-- Mahasiswa lintas semester dapat mengambil kelas lain sesuai ketentuan.
-- Apabila kuota kelas tidak mencukupi, administrator dapat meminta mahasiswa lintas semester untuk berpindah kelas.
-- Administrator dapat menghapus pengambilan mata kuliah mahasiswa pada kelas tertentu tanpa menghapus seluruh KRS atau akun mahasiswa.
-
-### 4.5 Pengelolaan KRS
-
-- Mahasiswa dapat mengisi KRS selama periode pengisian dibuka.
-- Mahasiswa dapat mengubah atau membatalkan mata kuliah selama periode tersebut masih berlangsung.
-- KRS tidak memerlukan persetujuan DPA.
-- Mahasiswa dapat melihat KRS yang telah disimpan.
-- Sistem tidak menyediakan fitur unduh atau cetak KRS.
-
-### 4.6 Penilaian
-
-Komponen penilaian mata kuliah:
-
-| Komponen  |    Bobot |
-| --------- | -------: |
-| Kehadiran |      10% |
-| Tugas     |      20% |
-| UTS       |      25% |
-| UAS       |      30% |
-| Praktikum |      15% |
-| **Total** | **100%** |
-
-Konversi nilai:
-
-| Nilai Akhir | Huruf | Bobot |
-| ----------- | ----- | ----: |
-| 80–100      | A     |     4 |
-| 70–<80      | B     |     3 |
-| 60–<70      | C     |     2 |
-| 50–<60      | D     |     1 |
-| 0–<50       | E     |     0 |
-
-Ketentuan penilaian:
-
-- Sistem menghitung nilai akhir berdasarkan bobot komponen penilaian.
-- Sistem mengonversi nilai akhir menjadi nilai huruf dan bobot angka.
-- Dosen hanya dapat menginput dan mengubah nilai pada kelas yang diampu.
-- Pengubahan nilai mengikuti periode yang ditentukan administrator.
-- Nilai mahasiswa dapat dilihat setelah dosen menyimpan nilai.
-- IP dihitung berdasarkan hasil penilaian dalam satu semester.
-- IPK dihitung berdasarkan keseluruhan hasil akademik mahasiswa.
-- Apabila mahasiswa mengulang mata kuliah, nilai terbaru digunakan dalam perhitungan IPK.
-- Riwayat nilai sebelumnya tetap disimpan dan dapat dilihat mahasiswa.
-
-## 5. Struktur Database
-
-Database dirancang untuk mendukung pengelolaan pengguna, data akademik, KRS, jadwal, dan nilai.
-
-Tabel utama yang direncanakan:
-
-| No. | Nama Tabel       | Keterangan                                   |
-| --: | ---------------- | -------------------------------------------- |
-|   1 | `users`          | Menyimpan akun dan autentikasi pengguna      |
-|   2 | `mahasiswa`      | Menyimpan data mahasiswa                     |
-|   3 | `dosen`          | Menyimpan data dosen                         |
-|   4 | `program_studi`  | Menyimpan data program studi                 |
-|   5 | `angkatan`       | Menyimpan data angkatan                      |
-|   6 | `mata_kuliah`    | Menyimpan data mata kuliah                   |
-|   7 | `tahun_akademik` | Menyimpan tahun akademik dan semester        |
-|   8 | `kelas_kuliah`   | Menyimpan kelas mata kuliah                  |
-|   9 | `jadwal_kuliah`  | Menyimpan jadwal dan ruangan perkuliahan     |
-|  10 | `krs`            | Menyimpan data KRS mahasiswa                 |
-|  11 | `detail_krs`     | Menyimpan mata kuliah yang diambil dalam KRS |
-|  12 | `nilai`          | Menyimpan komponen dan hasil penilaian       |
-
-Ketentuan tambahan:
-
-- Tabel mahasiswa memiliki atribut `kelas_asal` dan `semester_berjalan`.
-- `semester_berjalan` dapat diperbarui secara massal oleh administrator saat kenaikan semester.
-- Tabel mahasiswa dan dosen menggunakan atribut `created_at` dan `updated_at`.
-- Tabel lainnya mengikuti kebutuhan pencatatan waktu dan standar pengelolaan data Laravel.
-- Relasi antartabel menggunakan primary key dan foreign key sesuai kebutuhan.
-
-Struktur database dapat berkembang mengikuti kebutuhan implementasi, tetapi perubahan harus dikoordinasikan dengan anggota tim.
-
-## 6. Teknologi yang Digunakan
-
-| Teknologi          | Fungsi                               |
-| ------------------ | ------------------------------------ |
-| Laravel            | Framework backend aplikasi           |
-| PHP                | Bahasa pemrograman backend           |
-| MySQL              | Sistem manajemen basis data          |
-| Blade              | Template engine Laravel              |
-| Bootstrap 5        | Framework antarmuka                  |
-| JavaScript         | Interaksi halaman web                |
-| Docker             | Menjalankan layanan dalam container  |
-| Docker Compose     | Mengelola konfigurasi layanan Docker |
-| Git                | Version control                      |
-| GitHub             | Penyimpanan kode dan kolaborasi      |
-| Visual Studio Code | Editor kode                          |
-
-Arsitektur aplikasi menggunakan satu proyek Laravel yang menggabungkan backend dan frontend melalui Blade. Dengan demikian, proyek tidak menggunakan frontend React terpisah atau arsitektur API terpisah.
-
-## 7. Desain Antarmuka
-
-Sistem menggunakan konsep **Minimalis Modern Akademik**.
-
-### 7.1 Palet Warna
-
-| Elemen       | Warna     |
-| ------------ | --------- |
-| Primary      | `#2563EB` |
-| Primary Dark | `#1D4ED8` |
-| Background   | `#F3F4F6` |
-| White        | `#FFFFFF` |
-| Text         | `#1F2937` |
-| Text Muted   | `#6B7280` |
-| Border       | `#E5E7EB` |
-
-### 7.2 Pedoman Desain
-
-- Menggunakan font Inter.
-- Sidebar berada di sebelah kiri.
-- Navbar berada di bagian atas.
-- Konten utama berada di tengah halaman.
-- Sidebar dapat disesuaikan berdasarkan hak akses pengguna.
-- Tampilan menggunakan card, tabel, tombol, badge, dan form yang konsisten.
-- Desain responsif untuk desktop, tablet, dan perangkat mobile.
-- Komponen global dikelola secara terpusat agar tampilan setiap modul tetap konsisten.
-
-### 7.3 Struktur Tampilan
-
-Contoh struktur direktori tampilan:
-
-```text
-resources/
-├── css/
-│   └── app.css
-├── js/
-│   └── app.js
-└── views/
-    ├── layouts/
-    │   └── app.blade.php
-    ├── components/
-    ├── showcase/
-    │   ├── index.blade.php
-    │   └── layout-test.blade.php
-    ├── admin/
-    ├── dosen/
-    └── mahasiswa/
-```
-
-## 8. Struktur Tim Pengembang
-
-Proyek dikerjakan oleh 7 anggota dengan pembagian tanggung jawab sebagai berikut.
-
-| Anggota           | Tanggung Jawab                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| Anggota 1 (Ketua) | UI/UX, Design System, Master Layout, autentikasi, integrasi, dan koordinasi proyek |
-| Anggota 2         | Administrator – Data Pengguna                                                      |
-| Anggota 3         | Administrator – Data Akademik                                                      |
-| Anggota 4         | Administrator – Pengaturan Akademik                                                |
-| Anggota 5         | Modul Dosen                                                                        |
-| Anggota 6         | Modul Mahasiswa – KRS                                                              |
-| Anggota 7         | Modul Mahasiswa – Akademik                                                         |
-
-**Ketentuan:** Setiap anggota bertanggung jawab mengerjakan frontend dan backend sesuai modul masing-masing, termasuk tampilan, route, controller, validasi, dan kebutuhan database.
-
-### 8.1 Detail Pembagian Tugas
+| IP ≥ 3,00              |           24 |
+| 2,50 ≤ IP < 3,00       |           21 |
+| 2,00 ≤ IP < 2,50       |           18 |
+| IP < 2,00              |           15 |
 
-**Anggota 1 – Ketua dan UI/UX**
+Mahasiswa tanpa riwayat semester sebelumnya (mahasiswa baru) mendapat batas 24 SKS.
 
-- Membuat Design System.
-- Membuat UI Showcase.
-- Membuat Master Layout.
-- Membuat Sidebar dan Navbar.
-- Menyiapkan komponen antarmuka bersama.
-- Mengembangkan autentikasi dan pengaturan hak akses.
-- Mengintegrasikan modul seluruh anggota.
-- Mengawasi kualitas dan konsistensi proyek.
+### 3.3 Kelas dan Kuota
 
-**Anggota 2 – Administrator Data Pengguna**
+- Setiap angkatan memiliki kelas A, B, C, dan D dengan kapasitas maksimal 35 mahasiswa.
+- Kursi dihitung dari KRS yang **tersimpan**, ditambah draf yang diubah pada periode KRS berjalan. Draf lama dari periode yang sudah ditutup tidak menahan kursi.
+- Halaman Kelas Kuliah admin menampilkan jumlah peserta dengan format `25 tersimpan, 5 draf / 35`.
+- Admin dapat menghapus satu mata kuliah dari KRS mahasiswa tanpa menghapus KRS atau akunnya.
 
-- CRUD data mahasiswa.
-- CRUD data dosen.
-- Pengelolaan akun pengguna.
-- Reset password.
-- Pengelolaan profil pengguna.
+### 3.4 Penilaian
 
-**Anggota 3 – Administrator Data Akademik**
-
-- CRUD program studi.
-- CRUD angkatan.
-- CRUD mata kuliah.
-- Pengelolaan kelas perkuliahan.
-- Pengelolaan jadwal dan ruangan.
+| Komponen  | Bobot |
+| --------- | ----: |
+| Kehadiran |   10% |
+| Tugas     |   20% |
+| UTS       |   25% |
+| UAS       |   30% |
+| Praktikum |   15% |
 
-**Anggota 4 – Administrator Pengaturan Akademik**
+| Nilai akhir | Huruf | Bobot |
+| ----------- | :---: | ----: |
+| 80–100      |   A   |     4 |
+| 70–<80      |   B   |     3 |
+| 60–<70      |   C   |     2 |
+| 50–<60      |   D   |     1 |
+| 0–<50       |   E   |     0 |
 
-- Pengelolaan tahun akademik.
-- Pengaturan semester aktif.
-- Pengaturan periode KRS.
-- Pengaturan periode pengubahan nilai.
-- Kenaikan semester mahasiswa.
-- Laporan akademik.
-
-**Anggota 5 – Modul Dosen**
-
-- Dashboard dosen.
-- Daftar kelas yang diampu.
-- Jadwal mengajar.
-- Daftar mahasiswa.
-- Input dan pengubahan nilai.
-- Rekap nilai.
+- Dosen hanya dapat menginput nilai pada kelas yang diampu, selama periode nilai dibuka.
+- Baris mahasiswa yang kelima kolomnya dikosongkan dilewati (boleh diisi belakangan).
+- Untuk semester lama, koreksi nilai hanya bisa dilakukan setelah admin membuka izin koreksi. Perubahan tetap tercatat di riwayat nilai.
+- IP dihitung per semester, IPK dari seluruh hasil. Jika mata kuliah diulang, nilai terbaru dipakai untuk IPK. Riwayat nilai lama tetap tersimpan.
 
-**Anggota 6 – Modul Mahasiswa KRS**
+### 3.5 Kenaikan Semester
 
-- Tampilan daftar mata kuliah.
-- Informasi mata kuliah dan kelas.
-- Pengisian KRS.
-- Pengubahan KRS.
-- Pembatalan mata kuliah.
-- Tampilan KRS mahasiswa.
+- Hanya dapat dijalankan **setelah periode KRS ditutup**.
+- Hanya sekali untuk setiap tahun akademik.
+- Mahasiswa berstatus **Aktif dan Cuti** ikut dinaikkan. **Semester cuti tetap dihitung** agar semester mahasiswa selalu sinkron dengan angkatannya dan paritas Ganjil/Genap tetap cocok. Mata kuliah yang terlewat selama cuti dapat diambil kembali melalui mata kuliah tambahan pada semester dengan paritas yang sama.
+- Mahasiswa berstatus Lulus dan Nonaktif tidak dinaikkan.
+- Mahasiswa yang mencapai semester 14 dilewati (semester cuti ikut terhitung dalam batas ini).
 
-**Anggota 7 – Modul Mahasiswa Akademik**
+---
 
-- Dashboard mahasiswa.
-- Informasi IP dan IPK.
-- Informasi total SKS.
-- Jadwal kuliah mingguan.
-- Riwayat nilai.
-- Profil mahasiswa.
-- Perhitungan IP dan IPK.
+## 4. Struktur Database
 
-## 9. Repository GitHub
+| Tabel                       | Keterangan                                         |
+| --------------------------- | -------------------------------------------------- |
+| `users`                     | Akun dan autentikasi                               |
+| `mahasiswa`, `dosen`        | Profil mahasiswa dan dosen                         |
+| `program_studi`, `angkatan` | Data master                                        |
+| `mata_kuliah`               | Mata kuliah                                        |
+| `tahun_akademik`            | Tahun akademik, semester, periode KRS dan nilai    |
+| `kelas_kuliah`              | Kelas per mata kuliah, termasuk izin koreksi nilai |
+| `jadwal_kuliah`             | Jadwal dan ruangan                                 |
+| `krs`, `detail_krs`         | KRS dan mata kuliah yang diambil                   |
+| `nilai`, `riwayat_nilai`    | Nilai dan riwayat perubahannya                     |
+| `riwayat_status_mahasiswa`  | Riwayat perubahan status mahasiswa                 |
+| `kenaikan_semester`         | Catatan kenaikan semester massal                   |
 
-Seluruh kode sumber proyek disimpan dalam satu repository GitHub:
+Perubahan struktur database harus dikoordinasikan dengan anggota tim yang terkait.
 
-https://github.com/ArhamMahasin/sistem-informasi-akademik-mini
+---
 
-Branch utama yang digunakan adalah:
+## 5. Teknologi dan Desain
 
-```text
-main
-```
+| Teknologi                            | Fungsi            |
+| ------------------------------------ | ----------------- |
+| Laravel, PHP                         | Backend           |
+| MySQL                                | Basis data        |
+| Blade, Bootstrap 5, JavaScript, Vite | Antarmuka         |
+| Docker Compose                       | Menjalankan MySQL |
+| Git, GitHub                          | Version control   |
 
-Branch `main` merupakan branch utama yang berisi kode hasil integrasi dan pemeriksaan.
+Konsep desain: **Minimalis Modern Akademik**: font Inter, sidebar kiri, navbar atas, dan komponen card, tabel, badge, serta form yang konsisten. Warna utama `#2563EB` dengan latar `#F3F4F6`.
 
-## 10. Aturan Kerja Git dan GitHub
+Komponen bersama berada di `resources/views/components/` (misalnya `page-header` dan `sidebar`). Panduan lebih rinci ada di folder `docs/`.
 
-Untuk menghindari konflik kode dan menjaga kestabilan proyek, seluruh anggota wajib mengikuti aturan kerja berikut.
+---
 
-### 10.1 Hak Akses Repository
+## 6. Menjalankan Proyek
 
-**Ketua Repository**
+### 6.1 Kebutuhan
 
-Ketua memiliki tanggung jawab untuk:
-
-- Mengelola repository GitHub.
-- Mengatur akses anggota.
-- Mengawasi pekerjaan seluruh anggota.
-- Memeriksa kode yang diajukan melalui Pull Request.
-- Memberikan persetujuan (approval) terhadap Pull Request.
-- Melakukan merge Pull Request ke branch `main`.
-- Mengelola integrasi kode seluruh modul.
-
-**Enam Anggota Lainnya**
-
-Anggota memiliki tanggung jawab untuk:
-
-- Mengambil kode proyek dari repository.
-- Membuat branch masing-masing.
-- Mengerjakan fitur sesuai pembagian tugas.
-- Melakukan commit dan push pada branch masing-masing.
-- Mengajukan Pull Request kepada ketua.
-
-**Penting:** Anggota tidak diperbolehkan melakukan push langsung ke branch `main`. Seluruh perubahan harus diajukan melalui Pull Request dan diperiksa serta disetujui oleh ketua sebelum digabungkan.
-
-### 10.2 Alur Kerja Pengembangan
-
-Alur kerja yang wajib diikuti seluruh anggota:
-
-1. Melakukan clone repository.
-2. Mengambil perubahan terbaru dari branch `main`.
-3. Membuat branch khusus untuk pekerjaan masing-masing.
-4. Mengembangkan fitur sesuai pembagian tugas.
-5. Melakukan pengujian terhadap fitur yang dibuat.
-6. Melakukan commit terhadap perubahan.
-7. Melakukan push branch ke GitHub.
-8. Membuat Pull Request dengan tujuan branch `main`.
-9. Menunggu pemeriksaan dan persetujuan dari ketua.
-10. Ketua melakukan merge setelah perubahan dinyatakan sesuai.
-
-### 10.3 Aturan Penamaan Branch
-
-Setiap anggota harus menggunakan nama branch yang jelas dan sesuai dengan modul yang dikerjakan.
-
-| Anggota           | Nama Branch                  |
-| ----------------- | ---------------------------- |
-| Anggota 1 (Ketua) | `feature/ui-auth-layout`     |
-| Anggota 2         | `feature/admin-pengguna`     |
-| Anggota 3         | `feature/admin-akademik`     |
-| Anggota 4         | `feature/admin-pengaturan`   |
-| Anggota 5         | `feature/modul-dosen`        |
-| Anggota 6         | `feature/mahasiswa-krs`      |
-| Anggota 7         | `feature/mahasiswa-akademik` |
-
-Nama branch dapat disesuaikan apabila terdapat pekerjaan tambahan atau pemisahan fitur.
-
-## 11. Persiapan Lingkungan Pengembangan
-
-Sebelum mulai mengembangkan aplikasi, setiap anggota harus memastikan perangkat masing-masing telah memiliki:
-
-1. Git.
-2. PHP.
-3. Composer.
-4. Node.js dan npm.
-5. Docker Desktop.
-6. Visual Studio Code.
-
-Periksa instalasi melalui PowerShell:
+Git, PHP 8.4+, Composer, Node.js dan npm, Docker Desktop, serta Visual Studio Code.
 
 ```powershell
 git --version
 php --version
 composer --version
 node --version
-npm --version
-docker --version
 docker compose version
 ```
 
-## 12. Panduan Clone Repository
-
-Setiap anggota harus mengambil salinan proyek dari GitHub ke komputer masing-masing.
-
-**Langkah 1.** Pastikan sudah menerima dan menyetujui undangan sebagai kolaborator repository.
-
-**Langkah 2.** Buka PowerShell.
-
-**Langkah 3.** Masuk ke folder tempat proyek akan disimpan. Contoh:
-
-```powershell
-cd D:\Projects
-```
-
-**Langkah 4.** Clone repository:
+### 6.2 Instalasi
 
 ```powershell
 git clone https://github.com/ArhamMahasin/sistem-informasi-akademik-mini.git
-```
-
-**Langkah 5.** Masuk ke folder proyek:
-
-```powershell
 cd sistem-informasi-akademik-mini
-```
-
-**Langkah 6.** Buka proyek menggunakan Visual Studio Code:
-
-```powershell
-code .
-```
-
-Jika perintah `code .` tidak tersedia, buka folder proyek secara manual melalui Visual Studio Code.
-
-## 13. Persiapan Laravel dan Database
-
-Setelah berhasil melakukan clone repository, setiap anggota perlu menyiapkan dependensi Laravel.
-
-### 13.1 Instalasi Dependensi
-
-Pastikan PowerShell berada di folder utama proyek.
-
-Jalankan:
-
-```powershell
 composer install
-```
-
-Kemudian:
-
-```powershell
 npm install
-```
-
-### 13.2 Membuat File Environment
-
-Buat file konfigurasi lokal:
-
-```powershell
 Copy-Item .env.example .env
-```
-
-Buat application key:
-
-```powershell
 php artisan key:generate
 ```
 
-### 13.3 Konfigurasi Database
+### 6.3 Konfigurasi database
 
-Setiap anggota harus mengatur konfigurasi database lokal melalui file `.env` yang berada di folder utama proyek.
+Nilai database sudah tersedia di `.env.example`. Pastikan pasangan berikut **sama** di `.env`:
 
-Buka file `.env`, kemudian sesuaikan konfigurasi database menjadi:
+| Dipakai Laravel | Dipakai container MySQL |
+| --------------- | ----------------------- |
+| `DB_DATABASE`   | `MYSQL_DATABASE`        |
+| `DB_USERNAME`   | `MYSQL_USER`            |
+| `DB_PASSWORD`   | `MYSQL_PASSWORD`        |
 
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sia_mini
-DB_USERNAME=sia_user
-DB_PASSWORD=sia_password
+Catatan:
 
-MYSQL_ROOT_PASSWORD=root_password
-MYSQL_DATABASE=sia_mini
-MYSQL_USER=sia_user
-MYSQL_PASSWORD=sia_password
-```
+- Jangan unggah `.env` ke GitHub dan jangan bagikan password atau token.
+- Port MySQL hanya dibuka untuk komputer lokal (`127.0.0.1:3306`).
+- Mengubah password di `.env` tidak mengubah password database yang sudah tersimpan di Docker volume.
+- Jangan menjalankan `docker compose down -v` karena akan menghapus seluruh data.
 
-**Keterangan konfigurasi:**
+### 6.4 Database dan aplikasi
 
-| Variabel              | Fungsi                                                |
-| --------------------- | ----------------------------------------------------- |
-| `DB_CONNECTION`       | Menentukan jenis database yang digunakan Laravel      |
-| `DB_HOST`             | Alamat host database                                  |
-| `DB_PORT`             | Port koneksi MySQL                                    |
-| `DB_DATABASE`         | Nama database                                         |
-| `DB_USERNAME`         | Username untuk koneksi Laravel ke MySQL               |
-| `DB_PASSWORD`         | Password username database                            |
-| `MYSQL_ROOT_PASSWORD` | Password akun root MySQL                              |
-| `MYSQL_DATABASE`      | Nama database yang dibuat oleh container MySQL        |
-| `MYSQL_USER`          | Username database yang dibuat oleh container          |
-| `MYSQL_PASSWORD`      | Password username database yang dibuat oleh container |
-
-**Ketentuan konfigurasi:**
-
-- `DB_DATABASE` harus sama dengan `MYSQL_DATABASE`.
-- `DB_USERNAME` harus sama dengan `MYSQL_USER`.
-- `DB_PASSWORD` harus sama dengan `MYSQL_PASSWORD`.
-- Nilai password di atas merupakan contoh untuk lingkungan pengembangan lokal.
-- Jangan mengunggah file `.env` ke GitHub.
-- Jangan membagikan password database, token, atau kredensial pribadi.
-- Jangan mengubah konfigurasi database bersama tanpa koordinasi dengan ketua proyek.
-
-### 13.4 Konfigurasi Docker Compose
-
-File `compose.yaml` berada di folder utama proyek.
-
-Contoh konfigurasi Docker Compose:
-
-```yaml
-services:
-    mysql:
-        image: mysql:8.4
-        container_name: sia-mysql
-        restart: unless-stopped
-        environment:
-            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-            MYSQL_DATABASE: ${MYSQL_DATABASE}
-            MYSQL_USER: ${MYSQL_USER}
-            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-        ports:
-            - "3306:3306"
-        volumes:
-            - sia_mysql_data:/var/lib/mysql
-        healthcheck:
-            test:
-                [
-                    "CMD",
-                    "mysqladmin",
-                    "ping",
-                    "-h",
-                    "localhost",
-                    "-u",
-                    "root",
-                    "-p${MYSQL_ROOT_PASSWORD}",
-                ]
-            interval: 10s
-            timeout: 5s
-            retries: 10
-
-volumes:
-    sia_mysql_data:
-```
-
-**Penjelasan:**
-
-- `mysql:8.4` merupakan image MySQL yang digunakan.
-- `sia-mysql` merupakan nama container.
-- Port `3306` digunakan untuk koneksi MySQL dari komputer lokal.
-- `sia_mysql_data` digunakan untuk menyimpan data database agar tetap tersimpan meskipun container dihentikan.
-- Healthcheck digunakan untuk memeriksa kesiapan layanan MySQL.
-
-### 13.5 Menjalankan Docker MySQL
-
-Pastikan Docker Desktop sudah berjalan.
-
-Dari folder utama proyek, jalankan:
+Pastikan Docker Desktop berjalan, lalu:
 
 ```powershell
 docker compose up -d mysql
-```
-
-Periksa status container:
-
-```powershell
-docker compose ps
-```
-
-Pastikan container `sia-mysql` sudah berstatus `healthy`.
-
-### 13.6 Menjalankan Migrasi Database
-
-Setelah MySQL berjalan, bersihkan cache konfigurasi Laravel:
-
-```powershell
+docker compose ps          # tunggu status "healthy"
 php artisan config:clear
-```
-
-Kemudian jalankan migrasi:
-
-```powershell
 php artisan migrate
+php artisan db:seed        # data contoh, hanya untuk lingkungan lokal
 ```
 
-**Catatan penting:**
-
-Jika container MySQL sudah pernah dibuat dengan konfigurasi password sebelumnya, mengubah variabel `MYSQL_ROOT_PASSWORD` atau `MYSQL_PASSWORD` di `.env` tidak otomatis mengubah password pada database yang sudah tersimpan di Docker volume.
-
-Jangan menghapus volume database tanpa koordinasi dengan ketua proyek karena data yang tersimpan dapat hilang.
-
-### 13.7 Menjalankan Aplikasi
-
-Jalankan Vite untuk kebutuhan frontend:
+Jalankan aplikasi di dua terminal:
 
 ```powershell
 npm run dev
 ```
 
-Buka terminal PowerShell baru, kemudian jalankan:
-
 ```powershell
 php artisan serve
 ```
 
-Buka aplikasi melalui browser:
+Buka <http://127.0.0.1:8000>.
 
-```text
-http://127.0.0.1:8000
+### 6.5 Akun contoh
+
+Dibuat oleh seeder dan **hanya untuk lingkungan lokal**. Password semua akun: `password123`.
+
+| Peran     | Username                                 |
+| --------- | ---------------------------------------- |
+| Admin     | `admin`                                  |
+| Dosen     | `dosen01`, `dosen02`                     |
+| Mahasiswa | `2026000001`, `2026000002`, `2026000003` |
+
+### 6.6 Masalah umum
+
+| Gejala                                           | Penyebab dan solusi                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `SQLSTATE[HY000] [2002] ... actively refused it` | MySQL belum berjalan. Jalankan `docker compose up -d mysql` dan tunggu `healthy`. |
+| `Unknown column ...`                             | Ada migrasi baru. Jalankan `php artisan migrate`.                                 |
+| `composer install` gagal karena versi PHP        | Proyek membutuhkan PHP 8.4 atau lebih baru.                                       |
+| Tampilan tidak termuat                           | Jalankan `npm run dev` atau `npm run build`.                                      |
+
+---
+
+## 7. Pengujian
+
+Proyek memiliki tes otomatis (PHPUnit) yang memakai SQLite di memori, sehingga tidak membutuhkan MySQL.
+
+```powershell
+php artisan test
 ```
 
-**Catatan:** Jalankan Docker MySQL terlebih dahulu sebelum menjalankan aplikasi yang membutuhkan koneksi database.
+Jalankan sebelum membuat Pull Request. Tes mencakup autentikasi, hak akses, aturan KRS, penilaian, manajemen pengguna, dan pengaturan akademik.
 
-## 14. Panduan Membuat Branch
+---
 
-Sebelum mulai mengerjakan fitur, pastikan branch `main` sudah diperbarui.
+## 8. Kolaborasi Git dan GitHub
+
+### 8.1 Aturan utama
+
+1. Kerjakan fitur sesuai pembagian tugas, pada **branch masing-masing**.
+2. **Jangan push langsung ke `main`.** Semua perubahan lewat Pull Request.
+3. Pull Request diperiksa dan disetujui ketua. Anggota tidak melakukan merge sendiri.
+4. Jangan mengubah Design System dan Master Layout tanpa koordinasi.
+5. Jangan mengubah file milik anggota lain tanpa komunikasi.
+6. Jangan mengunggah `.env`, password, token, atau file `*.sql` hasil ekspor database.
+7. Jalankan `php artisan test` dan uji fitur sebelum mengajukan Pull Request.
+
+### 8.2 Alur kerja
 
 ```powershell
 git switch main
 git pull origin main
-```
+git switch -c feature/nama-fitur
 
-Selanjutnya, buat branch sesuai pekerjaan masing-masing.
-
-Contoh untuk Anggota 2:
-
-```powershell
-git switch -c feature/admin-pengguna
-```
-
-Pastikan seluruh pekerjaan dilakukan pada branch tersebut, bukan pada branch `main`.
-
-Untuk memeriksa branch yang sedang digunakan:
-
-```powershell
-git branch
-```
-
-Branch aktif ditandai dengan tanda bintang (`*`).
-
-## 15. Panduan Commit dan Push
-
-Setelah selesai mengerjakan perubahan, lakukan langkah berikut.
-
-**Langkah 1.** Periksa perubahan:
-
-```powershell
+# kerjakan fitur, lalu:
 git status
-```
-
-**Langkah 2.** Tambahkan perubahan:
-
-```powershell
 git add .
+git commit -m "Pesan commit yang jelas"
+git push -u origin feature/nama-fitur
 ```
 
-**Langkah 3.** Buat commit:
-
-```powershell
-git commit -m "Add admin user management"
-```
-
-Gunakan pesan commit yang jelas dan menggambarkan perubahan.
-
-**Langkah 4.** Push branch ke GitHub.
-
-Contoh untuk Anggota 2:
-
-```powershell
-git push -u origin feature/admin-pengguna
-```
-
-Untuk push berikutnya pada branch yang sama, cukup jalankan:
-
-```powershell
-git push
-```
-
-**Perhatian:** Jangan melakukan `git push origin main` sebagai anggota.
-
-## 16. Panduan Membuat Pull Request
-
-Setelah berhasil melakukan push branch ke GitHub, anggota harus mengajukan Pull Request.
-
-Langkah-langkah:
-
-1. Buka repository GitHub.
-2. Pilih menu **Pull requests**.
-3. Klik **New pull request**.
-4. Pastikan branch tujuan (base) adalah `main`.
-5. Pilih branch pekerjaan sendiri sebagai compare.
-6. Isi judul dan deskripsi perubahan.
-7. Pilih ketua sebagai reviewer jika tersedia.
-8. Klik **Create pull request**.
-9. Tunggu pemeriksaan dan persetujuan dari ketua.
+Setelah itu buka GitHub, pilih **Pull requests → New pull request**, atur base ke `main`, isi judul dan deskripsi, lalu tunggu pemeriksaan ketua.
 
 Contoh deskripsi Pull Request:
 
@@ -780,154 +312,85 @@ Contoh deskripsi Pull Request:
 Menambahkan fitur pengelolaan data pengguna administrator.
 
 ## Perubahan
-- Menambahkan halaman daftar pengguna.
-- Menambahkan fitur tambah pengguna.
-- Menambahkan fitur ubah pengguna.
-- Menambahkan validasi data.
+- Halaman daftar pengguna.
+- Tambah dan ubah pengguna dengan validasi.
 
 ## Pengujian
-- [ ] Halaman dapat dibuka.
-- [ ] Fitur tambah berjalan.
-- [ ] Fitur ubah berjalan.
-- [ ] Validasi berjalan.
+- [ ] php artisan test lulus
+- [ ] Fitur diuji manual di browser
 ```
 
-### 16.1 Proses Pemeriksaan oleh Ketua
+### 8.3 Nama branch
 
-Setelah anggota mengajukan Pull Request:
-
-1. Ketua memeriksa seluruh perubahan kode.
-2. Ketua memastikan fitur berjalan sesuai kebutuhan.
-3. Ketua memberikan komentar apabila terdapat kesalahan.
-4. Anggota memperbaiki kode jika diperlukan.
-5. Ketua memberikan approval jika perubahan sudah sesuai.
-6. Ketua melakukan merge Pull Request ke branch `main`.
-
-Anggota tidak diperbolehkan melakukan merge sendiri.
-
-## 17. Panduan Memperbarui Proyek
-
-Sebelum memulai pekerjaan baru, setiap anggota harus mengambil perubahan terbaru dari branch `main`.
-
-Jalankan:
-
-```powershell
-git switch main
-git pull origin main
-```
-
-Jika akan memulai pekerjaan baru, buat branch baru:
-
-```powershell
-git switch -c feature/nama-fitur
-```
-
-Jika masih memiliki pekerjaan pada branch sebelumnya, jangan menghapus atau mengganti branch tersebut sebelum memastikan pekerjaan sudah aman.
-
-## 18. Aturan Penting Selama Pengembangan
-
-Seluruh anggota wajib memperhatikan ketentuan berikut:
-
-1. Kerjakan fitur sesuai pembagian tugas.
-2. Gunakan branch masing-masing.
-3. Jangan melakukan push langsung ke `main`.
-4. Jangan melakukan merge Pull Request sendiri.
-5. Setiap Pull Request wajib diperiksa dan disetujui ketua.
-6. Jangan mengubah Design System dan Master Layout tanpa koordinasi.
-7. Jangan menghapus atau mengubah file milik anggota lain tanpa komunikasi.
-8. Jangan mengunggah file rahasia seperti `.env`, password, atau token.
-9. Lakukan commit secara berkala.
-10. Laporkan kendala kepada ketua jika mengalami masalah saat pengembangan.
-11. Pastikan fitur yang dibuat telah diuji sebelum mengajukan Pull Request.
-12. Koordinasikan perubahan struktur database dengan anggota lain yang berkaitan.
-
-## 19. Keamanan dan Validasi Sistem
-
-Pengembangan aplikasi memperhatikan beberapa ketentuan keamanan dan validasi berikut:
-
-- Password pengguna disimpan dalam bentuk hash.
-- Setiap pengguna hanya dapat mengakses fitur sesuai perannya.
-- Administrator memiliki hak akses pengelolaan sistem.
-- Dosen hanya dapat mengelola kelas dan nilai yang menjadi tanggung jawabnya.
-- Mahasiswa hanya dapat mengakses dan mengubah data akademik miliknya sesuai ketentuan.
-- NIM dan NIDN harus unik.
-- Sistem memvalidasi batas maksimal SKS.
-- Sistem memvalidasi kapasitas kelas.
-- Sistem mencegah bentrok jadwal perkuliahan.
-- Sistem membatasi pengubahan nilai sesuai periode yang ditentukan administrator.
-- Sistem memvalidasi data pada sisi server.
-
-## 20. Progres Pengembangan
-
-Bagian ini digunakan untuk mendokumentasikan perkembangan implementasi proyek.
-
-### 20.1 Progres yang Telah Dikerjakan
-
-- [x] Menyusun perencanaan dan ruang lingkup sistem.
-- [x] Menentukan aktor dan hak akses pengguna.
-- [x] Menyepakati aturan bisnis akademik.
-- [x] Menyusun pembagian tugas untuk 7 anggota.
-- [x] Menentukan teknologi yang digunakan.
-- [x] Menyiapkan repository GitHub.
-- [x] Mengatur kolaborator repository.
-- [x] Menyiapkan aturan branch dan Pull Request.
-- [x] Membuat proyek Laravel.
-- [x] Menyiapkan Bootstrap 5.
-- [x] Menyiapkan Docker Compose untuk MySQL.
-- [x] Menjalankan database MySQL melalui Docker.
-- [x] Menjalankan migrasi awal Laravel.
-- [x] Membuat Design System.
-- [x] Membuat UI Showcase.
-- [x] Membuat Master Layout.
-- [x] Menguji tampilan responsif desktop dan mobile.
-- [x] Melakukan commit awal dan push ke GitHub.
-
-### 20.2 Tahap Pengembangan Selanjutnya
-
-- [ ] Mengembangkan autentikasi dan hak akses berdasarkan peran.
-- [ ] Mengembangkan modul administrator.
-- [ ] Mengembangkan modul dosen.
-- [ ] Mengembangkan modul mahasiswa.
-- [ ] Mengintegrasikan seluruh modul.
-- [ ] Menguji relasi dan proses database.
-- [ ] Menguji seluruh fitur dan validasi.
-- [ ] Melakukan pengujian sistem secara menyeluruh.
-- [ ] Melengkapi dokumentasi proyek.
-- [ ] Melakukan deployment aplikasi.
-
-**Catatan:** Checklist progres perlu diperbarui sesuai kondisi implementasi sebenarnya. Status selesai pada tahap persiapan tidak berarti seluruh fitur aplikasi telah selesai dikembangkan.
-
-## 21. Rencana Tahapan Pengembangan
-
-Pengembangan dilakukan secara bertahap agar pekerjaan seluruh anggota dapat terkoordinasi.
-
-| Tahap | Kegiatan                                  |
-| ----- | ----------------------------------------- |
-| 1     | Persiapan lingkungan dan repository       |
-| 2     | Pembuatan Design System dan UI Showcase   |
-| 3     | Pembuatan Master Layout                   |
-| 4     | Pengembangan modul sesuai pembagian tugas |
-| 5     | Integrasi seluruh modul                   |
-| 6     | Pengujian sistem                          |
-| 7     | Penyempurnaan dokumentasi                 |
-| 8     | Deployment aplikasi                       |
-
-Deployment direncanakan dilakukan setelah implementasi dan pengujian sistem selesai.
-
-## 22. Penutup
-
-README ini menjadi panduan kerja bersama bagi seluruh anggota dalam mengembangkan **Sistem Informasi Akademik Mini**.
-
-Dokumentasi ini mencakup gambaran umum sistem, ruang lingkup fitur, aturan akademik, rancangan database, teknologi, pembagian tugas, serta prosedur kolaborasi pengembangan melalui Git dan GitHub.
-
-Dengan mengikuti panduan ini, diharapkan proses pengembangan dapat berjalan secara terstruktur, kolaboratif, dan terhindar dari konflik kode.
-
-Seluruh anggota diharapkan memahami dan mengikuti aturan yang telah disepakati agar integrasi setiap modul dapat berjalan dengan baik.
+| Anggota   | Branch                       |
+| --------- | ---------------------------- |
+| 1 (Ketua) | `feature/ui-auth-layout`     |
+| 2         | `feature/admin-pengguna`     |
+| 3         | `feature/admin-akademik`     |
+| 4         | `feature/admin-pengaturan`   |
+| 5         | `feature/modul-dosen`        |
+| 6         | `feature/mahasiswa-krs`      |
+| 7         | `feature/mahasiswa-akademik` |
 
 ---
 
-**Sistem Informasi Akademik Mini**  
-UIN Sunan Gunung Djati Bandung  
-Fakultas Sains dan Teknologi  
-Program Studi Teknik Informatika  
-2026
+## 9. Tim Pengembang
+
+| Anggota   | Tanggung jawab                                                                   |
+| --------- | -------------------------------------------------------------------------------- |
+| 1 (Ketua) | UI/UX, Design System, Master Layout, autentikasi, integrasi, dan koordinasi      |
+| 2         | Admin: Data Pengguna (mahasiswa, dosen, admin, reset password, profil)           |
+| 3         | Admin: Data Akademik (program studi, angkatan, mata kuliah, kelas, jadwal)       |
+| 4         | Admin: Pengaturan Akademik (tahun akademik, periode, kenaikan semester, laporan) |
+| 5         | Modul Dosen (kelas, jadwal, input nilai, rekap)                                  |
+| 6         | Modul Mahasiswa: KRS                                                             |
+| 7         | Modul Mahasiswa: Akademik (dashboard, IP/IPK, jadwal, riwayat nilai, profil)     |
+
+Setiap anggota mengerjakan frontend dan backend modulnya sendiri, termasuk tampilan, route, controller, validasi, dan kebutuhan database.
+
+---
+
+## 10. Keamanan
+
+- Password disimpan dalam bentuk hash; ganti password meminta password lama.
+- Setelah password diubah, sesi lain pada akun itu otomatis keluar.
+- Akses dibatasi per peran. Dosen hanya mengelola kelas dan nilainya sendiri, mahasiswa hanya data miliknya.
+- Percobaan login dibatasi per akun dan per alamat IP.
+- NIM dan NIDN harus unik, dan dipakai sebagai username.
+- Validasi dilakukan di sisi server: batas SKS, kapasitas kelas, bentrok jadwal, status mahasiswa, dan periode nilai.
+- Data yang sudah dipakai (mata kuliah di KRS, mahasiswa atau dosen yang punya KRS atau jadwal) tidak dapat diubah atau dihapus sembarangan.
+
+**Sebelum aplikasi dipakai di luar komputer lokal:** ganti seluruh password database dan `APP_KEY`, set `APP_ENV=production` dan `APP_DEBUG=false`, serta jangan jalankan seeder contoh.
+
+---
+
+## 11. Status Pengembangan
+
+**Selesai**
+
+- [x] Perencanaan, aturan akademik, dan pembagian tugas.
+- [x] Repository, aturan branch, dan Pull Request.
+- [x] Design System, UI Showcase, dan Master Layout.
+- [x] Autentikasi dan hak akses berdasarkan peran.
+- [x] Modul administrator (pengguna, data akademik, pengaturan akademik, laporan).
+- [x] Modul dosen.
+- [x] Modul mahasiswa (dashboard, KRS, jadwal, riwayat nilai).
+- [x] Pengujian otomatis.
+- [x] Perbaikan keamanan dan logika akademik.
+- [x] Pengelolaan mahasiswa dan dosen dalam satu menu Data Pengguna.
+- [x] Pengisian KRS dengan pilihan centang, aturan semester atas, dan penanganan status cuti.
+- [x] Koreksi nilai semester lama dengan izin admin.
+
+**Berikutnya**
+
+- [ ] Pengujian manual menyeluruh di browser (desktop dan mobile).
+- [ ] Pengujian pada MySQL, termasuk perubahan terbaru.
+- [ ] Penyempurnaan dokumentasi.
+- [ ] Deployment aplikasi.
+
+Perbarui daftar ini sesuai kondisi implementasi yang sebenarnya.
+
+---
+
+**Sistem Informasi Akademik Mini**
+UIN Sunan Gunung Djati Bandung · Fakultas Sains dan Teknologi · Program Studi Teknik Informatika · 2026

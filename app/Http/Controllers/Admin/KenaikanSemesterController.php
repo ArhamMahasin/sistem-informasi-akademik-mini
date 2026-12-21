@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 /**
  * Anggota 4 — Kenaikan semester mahasiswa secara massal.
- * - Hanya mahasiswa berstatus Aktif yang dinaikkan; yang sudah semester 14 dilewati.
+ * - Mahasiswa berstatus Aktif dan Cuti dinaikkan (semester cuti tetap dihitung agar sinkron dengan angkatannya); Lulus dan Nonaktif tidak. Yang sudah semester 14 dilewati.
  * - Hanya boleh dijalankan SATU KALI untuk setiap tahun akademik. Jaminannya ada di
  *   database: tabel kenaikan_semester punya UNIQUE(tahun_akademik_id).
  * - Seluruh proses berjalan dalam satu transaksi (semua berhasil atau semua dibatalkan).
@@ -35,7 +35,7 @@ class KenaikanSemesterController extends Controller
         $angkatanId = $request->integer('angkatan_id') ?: null;
 
         $rekap = Mahasiswa::query()
-            ->where('status', 'Aktif')
+            ->whereIn('status', ['Aktif', 'Cuti'])
             ->when($angkatanId, fn ($q) => $q->where('angkatan_id', $angkatanId))
             ->select('semester_berjalan', DB::raw('COUNT(*) as jumlah'))
             ->groupBy('semester_berjalan')
@@ -84,7 +84,7 @@ class KenaikanSemesterController extends Controller
         }
 
         if (! $this->mahasiswaLayak()->exists()) {
-            return back()->with('warning', 'Tidak ada mahasiswa aktif yang semesternya dapat dinaikkan.');
+            return back()->with('warning', 'Tidak ada mahasiswa (Aktif atau Cuti) yang semesternya dapat dinaikkan.');
         }
 
         try {
@@ -102,7 +102,7 @@ class KenaikanSemesterController extends Controller
                     'updated_at' => $waktu,
                 ]);
 
-                // 2. Naikkan semester mahasiswa Aktif yang belum mencapai batas
+                // 2. Naikkan semester mahasiswa Aktif dan Cuti yang belum mencapai batas
                 $dilewati = $this->mahasiswaDilewati()->count();
                 $naik = $this->mahasiswaLayak()->increment('semester_berjalan');
 
@@ -119,7 +119,7 @@ class KenaikanSemesterController extends Controller
             return back()->with('danger', $pesanSudahJalan);
         }
 
-        $pesan = "{$naik} mahasiswa aktif berhasil dinaikkan satu semester untuk {$aktif->label}.";
+        $pesan = "{$naik} mahasiswa (Aktif dan Cuti) berhasil dinaikkan satu semester untuk {$aktif->label}.";
 
         if ($dilewati > 0) {
             $pesan .= " {$dilewati} mahasiswa dilewati karena sudah mencapai semester " . self::SEMESTER_MAKSIMAL . '.';
@@ -130,19 +130,19 @@ class KenaikanSemesterController extends Controller
             ->with('success', $pesan);
     }
 
-    /** Mahasiswa Aktif yang masih boleh dinaikkan (belum semester maksimal). */
+    /** Mahasiswa Aktif dan Cuti yang masih boleh dinaikkan (belum semester maksimal). */
     private function mahasiswaLayak(): Builder
     {
         return Mahasiswa::query()
-            ->where('status', 'Aktif')
+            ->whereIn('status', ['Aktif', 'Cuti'])
             ->where('semester_berjalan', '<', self::SEMESTER_MAKSIMAL);
     }
 
-    /** Mahasiswa Aktif yang sudah semester maksimal (dilewati). */
+    /** Mahasiswa Aktif dan Cuti yang sudah semester maksimal (dilewati). */
     private function mahasiswaDilewati(): Builder
     {
         return Mahasiswa::query()
-            ->where('status', 'Aktif')
+            ->whereIn('status', ['Aktif', 'Cuti'])
             ->where('semester_berjalan', '>=', self::SEMESTER_MAKSIMAL);
     }
 }

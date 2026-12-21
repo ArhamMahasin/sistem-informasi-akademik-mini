@@ -32,13 +32,25 @@ class FiturBaruTest extends TestCase
         return $mahasiswa;
     }
 
+    /** Kelas mata kuliah wajib mahasiswa: semester berjalan, kelas asal, semester aktif. */
+    private function kelasWajib(Mahasiswa $mahasiswa): array
+    {
+        return KelasKuliah::where('nama_kelas', $mahasiswa->kelas_asal)
+            ->where('tahun_akademik_id', TahunAkademik::semesterAktif()->id)
+            ->whereHas('mataKuliah', fn ($q) => $q
+                ->where('semester', $mahasiswa->semester_berjalan)
+                ->where('program_studi_id', $mahasiswa->program_studi_id))
+            ->pluck('id')->all();
+    }
+
     public function test_beberapa_kelas_dapat_ditambahkan_sekaligus(): void
     {
-        $this->mahasiswa();
-        $ids = KelasKuliah::where('nama_kelas', 'A')->pluck('id')->all();
+        $mahasiswa = $this->mahasiswa();
+        $ids = $this->kelasWajib($mahasiswa);
 
         $this->post(route('mahasiswa.krs.tambah'), ['kelas_kuliah_id' => $ids])->assertSessionHasNoErrors();
 
+        $this->assertNotEmpty($ids);
         $this->assertDatabaseCount('detail_krs', count($ids));
     }
 
@@ -53,7 +65,7 @@ class FiturBaruTest extends TestCase
     public function test_semester_atas_ditolak_tanpa_ip(): void
     {
         $mahasiswa = $this->mahasiswa();
-        $ids = KelasKuliah::where('nama_kelas', $mahasiswa->kelas_asal)->pluck('id')->all();
+        $ids = $this->kelasWajib($mahasiswa);
         $this->post(route('mahasiswa.krs.tambah'), ['kelas_kuliah_id' => $ids])->assertSessionHasNoErrors();
 
         $mataKuliah = MataKuliah::create([
@@ -141,5 +153,29 @@ class FiturBaruTest extends TestCase
 
         $this->flushSession();
         $this->actingAs($dosen)->post(route('dosen.kelas.nilai.simpan', $kelas->id), [])->assertSessionHasErrors('nilai');
+    }
+
+    public function test_mahasiswa_cuti_tidak_dapat_mengubah_krs_dan_melihat_keterangan(): void
+    {
+        $mahasiswa = $this->mahasiswa();
+        $ids = $this->kelasWajib($mahasiswa);
+
+        $this->post(route('mahasiswa.krs.tambah'), ['kelas_kuliah_id' => [$ids[0]]])->assertSessionHasNoErrors();
+        $mahasiswa->update(['status' => 'Cuti']);
+
+        $this->post(route('mahasiswa.krs.tambah'), ['kelas_kuliah_id' => [$ids[1]]])->assertSessionHasErrors('krs');
+        $this->post(route('mahasiswa.krs.simpan'))->assertSessionHasErrors('krs');
+        $this->assertDatabaseCount('detail_krs', 1);
+        $this->assertSame('draft', $mahasiswa->krs()->first()->status);
+
+        // Muat ulang user agar status terbaru terbaca, seperti pada permintaan browser baru.
+        $this->actingAs($mahasiswa->user()->first());
+        $this->get(route('mahasiswa.krs.index'))->assertOk()
+            ->assertSee('Status Anda saat ini')
+            ->assertDontSee('Tambahkan Kelas yang Dipilih');
+
+        $mahasiswa->update(['status' => 'Aktif']);
+        $this->post(route('mahasiswa.krs.tambah'), ['kelas_kuliah_id' => [$ids[1]]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('detail_krs', 2);
     }
 }

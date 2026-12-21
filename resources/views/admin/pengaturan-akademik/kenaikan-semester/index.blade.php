@@ -11,7 +11,7 @@
 
     <x-page-header
         title="Kenaikan Semester"
-        description="Naikkan semester seluruh mahasiswa berstatus Aktif satu tingkat. Hanya dapat dijalankan satu kali untuk setiap tahun akademik."
+        description="Naikkan semester seluruh mahasiswa berstatus Aktif dan Cuti satu tingkat. Hanya dapat dijalankan satu kali untuk setiap tahun akademik."
     />
 
     @include('admin.pengaturan-akademik.partials.nav')
@@ -19,7 +19,7 @@
 
     <div class="row g-4">
         <div class="col-lg-7">
-            <h6 class="fw-semibold mb-3">Sebaran semester mahasiswa aktif</h6>
+            <h6 class="fw-semibold mb-3">Sebaran semester mahasiswa aktif dan cuti</h6>
 
             <form method="GET" class="mb-3">
                 <select name="angkatan_id" class="form-select" onchange="this.form.submit()">
@@ -82,11 +82,11 @@
                     @else
                         <p class="text-secondary small mb-3">
                             Semester aktif: <strong>{{ $aktif->label }}</strong>.
-                            Akan menaikkan <strong>{{ $jumlahLayak }}</strong> mahasiswa aktif dari semua angkatan.
+                            Akan menaikkan <strong>{{ $jumlahLayak }}</strong> mahasiswa (Aktif dan Cuti) dari semua angkatan.
                             @if ($jumlahDilewati > 0)
                                 {{ $jumlahDilewati }} mahasiswa dilewati karena sudah semester {{ $semesterMaksimal }}.
                             @endif
-                            Mahasiswa berstatus Cuti, Lulus, atau Nonaktif tidak ikut dinaikkan.
+                            Mahasiswa berstatus Cuti ikut dinaikkan karena semester cuti tetap dihitung. Mahasiswa Lulus atau Nonaktif tidak ikut.
                         </p>
 
                         <x-alert type="warning" :dismissible="false" class="small">
@@ -94,7 +94,7 @@
                         </x-alert>
 
                         <form action="{{ route('admin.pengaturan.kenaikan-semester.store') }}" method="POST"
-                              onsubmit="return confirm('Naikkan semester {{ $jumlahLayak }} mahasiswa aktif untuk {{ $aktif->label }}? Proses ini hanya dapat dijalankan satu kali.')">
+                              onsubmit="return confirm('Naikkan semester {{ $jumlahLayak }} mahasiswa (Aktif dan Cuti) untuk {{ $aktif->label }}? Proses ini hanya dapat dijalankan satu kali.')">
                             @csrf
 
                             <div class="form-check mb-3">

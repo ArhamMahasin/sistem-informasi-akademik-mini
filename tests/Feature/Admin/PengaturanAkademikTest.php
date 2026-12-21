@@ -582,7 +582,7 @@ class PengaturanAkademikTest extends TestCase
 
     // ---------- Kenaikan semester ----------
 
-    public function test_kenaikan_semester_hanya_untuk_mahasiswa_aktif_dan_melewati_semester_14(): void
+    public function test_kenaikan_semester_untuk_aktif_dan_cuti_serta_melewati_semester_14(): void
     {
         $this->buatTahun(['status_aktif' => true]);
 
@@ -600,11 +600,11 @@ class PengaturanAkademikTest extends TestCase
         $this->assertSame(4, $aktif->fresh()->semester_berjalan);
         $this->assertSame(14, $hampirMaks->fresh()->semester_berjalan);
         $this->assertSame(14, $maks->fresh()->semester_berjalan); // dilewati, yang lain tetap diproses
-        $this->assertSame(3, $cuti->fresh()->semester_berjalan);
+        $this->assertSame(4, $cuti->fresh()->semester_berjalan); // semester cuti tetap dihitung
         $this->assertSame(8, $lulus->fresh()->semester_berjalan);
         $this->assertSame(5, $nonaktif->fresh()->semester_berjalan);
 
-        $this->assertDatabaseHas('kenaikan_semester', ['jumlah_naik' => 2, 'jumlah_dilewati' => 1]);
+        $this->assertDatabaseHas('kenaikan_semester', ['jumlah_naik' => 3, 'jumlah_dilewati' => 1]);
     }
 
     public function test_kenaikan_semester_wajib_konfirmasi_dan_semester_aktif(): void
